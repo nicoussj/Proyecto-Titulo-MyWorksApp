@@ -1,0 +1,81 @@
+@startuml
+title Evidencia anti-IA: análisis, alerta, retención del pago y revisión del administrador
+skinparam shadowing false
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign left
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #00205B
+skinparam ParticipantFontColor #00205B
+skinparam ActorBorderColor #00205B
+skinparam ActorFontColor #00205B
+skinparam ArrowColor #00205B
+skinparam NoteBackgroundColor #FFF7E6
+skinparam NoteBorderColor #B26B00
+skinparam SequenceGroupBorderColor #7F7F7F
+autonumber
+
+actor "Profesional" as Pro
+participant "App móvil\n(job_photos_page)" as App
+participant "Supabase Storage\n(evidencias)" as St
+participant "Base de datos\n(RPC y triggers)" as DB
+participant "Edge Function\ndetectar-ia-evidencia" as EF
+participant "Hugging Face\nInference (gratuito)" as HF
+participant "Consola de\nescritorio" as Con
+actor "Administrador" as Adm
+
+== Captura con la cámara de la app ==
+Pro -> App : Tomar foto o video
+App -> DB : pedir nonce (evidencia_nonces)
+App -> St : subir WebP
+App -> DB : registrar_evidencia_captura(nonce, hashes, GPS)
+DB -> DB : nonce válido, GPS dentro del radio,\ntrabajo activo y sin duplicado
+DB --> App : confiable («Verificada»)\no no_verificada + motivos
+
+== Imagen o video desde la galería ==
+Pro -> App : Subir desde la galería
+App -> App : leer archivo original:\nEXIF, XMP, C2PA/JUMBF, PNG, MP4\n(analizarMetadatosEvidencia)
+App -> St : subir WebP (sin metadatos)
+App -> DB : registrar_evidencia_galeria(hashes, luma, metadata)
+DB -> DB : motivos: marca_ia, editada_con_software,\nsin_datos_de_camara, fecha_fuera_de_ventana,\ngps_lejos_del_trabajo, duplicada
+alt hay motivos
+  DB -> DB : marcar_evidencia_sospechosa\n(alertas_evidencia, evidencia_procedencia)
+  opt motivo de IA (marca_ia)
+    DB -> DB : notificaciones a administración:\n«Evidencia con posible IA: fondos retenidos»
+  end
+end
+DB --> App : confianza, motivos, retenido
+App -> EF : functions.invoke(id_foto) (solo imágenes de galería)
+EF -> DB : es_parte_trabajo, ¿ya analizada?
+alt HF_TOKEN configurado
+  EF -> HF : POST imagen (modelo detector de IA)
+  HF --> EF : etiquetas artificial / real + puntaje
+  EF -> DB : registrar_resultado_detector_ia(resultado, puntaje)
+  DB -> DB : artificial y puntaje >= umbral (0,8)\n→ sospechosa, motivo detector_ia
+else sin token
+  EF -> DB : ia_resultado = sin_configurar (no bloquea)
+end
+App --> Pro : etiqueta Verificada / No verificada / Sospechosa\ny aviso «El pago queda retenido…»
+
+== Retención del pago ==
+note over DB
+  trigger pagos_retener_por_evidencia:
+  ningún camino (conformidad, plazo automático,
+  consola o Edge Function) puede pasar el pago a
+  «liberado» mientras haya evidencia sospechosa
+  por IA sin aprobar. No modifica Transbank ni Stripe.
+end note
+
+== Revisión en la consola ==
+Adm -> Con : abrir «Evidencia sospechosa»
+Con -> DB : consola_evidencia_sospechosa()
+DB --> Con : evidencia, motivos, detector, estado del pago
+Adm -> Con : Aprobar o Rechazar (motivo >= 10 caracteres)
+Con -> DB : consola_revisar_evidencia(id, decisión, motivo)
+DB -> DB : registrar_auditoria('revisar_evidencia')
+alt aceptada
+  DB --> Con : retención levantada; el pago sigue su flujo normal
+else rechazada
+  DB --> Con : el pago sigue retenido; se resuelve por Disputas o Reembolsos
+end
+@enduml

@@ -62,6 +62,10 @@ Un clasificador que “acierta” en un banco de prueba marca fotos reales como 
 
 La luz amarilla de la consola se enciende cuando la foto no está verificada o está duplicada. Es una señal para la persona que revisa la bandeja. No es un veredicto y no mueve el dinero.
 
+## Actualización 28-11-2026: galería, detector de IA y retención
+
+La app volvió a ofrecer la galería, pero una foto o video de la galería nunca queda «Verificada»: queda «No verificada» o «Sospechosa» con motivos (marca de IA en los metadatos, software de edición, sin datos de cámara, fecha fuera del trabajo, GPS lejos, duplicada). Un detector de IA gratuito (Hugging Face, Edge Function `detectar-ia-evidencia`) se suma como señal. La IA tampoco decide aquí: si la marca o el detector apuntan a IA, el pago queda retenido por el trigger `pagos_retener_por_evidencia` hasta que un administrador apruebe o rechace en la consola («Evidencia sospechosa»). Detalle y límites en [`EVIDENCIA_ANTI_IA.md`](EVIDENCIA_ANTI_IA.md).
+
 ## Reembolso que sí se ejecuta
 
 El cron `mwa_resolver_soporte_automatico` (cada 10 minutos) ahora ejecuta `encadenar_soporte_automatico()`:

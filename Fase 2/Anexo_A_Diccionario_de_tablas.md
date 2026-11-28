@@ -694,6 +694,18 @@ Evidencia fotográfica o de video de un trabajo (bucket de evidencias).
 | `creado_en` | text | Obligatorio |
 | `tipo_medio` | text | Obligatorio, Default 'foto'. photo or video evidence |
 | `imagen_webp` | bytea | Opcional. Imagen de evidencia en WebP. Se guarda en la fila para no depender de archivos locales y ocupar menos espacio que JPEG/PNG. |
+| `confianza` | text | Obligatorio, Default 'no_verificada'. confiable, no_verificada o sospechosa |
+| `motivos_confianza` | text[] | Obligatorio, Default '{}'. Motivos de la confianza (marca_ia, detector_ia, sin_datos_de_camara, duplicada…) |
+| `revision` | text | Opcional. aceptada o rechazada por un administrador |
+| `nota_revision` | text | Opcional. Motivo de la revisión |
+| `revisada_por` | uuid | Opcional. Administrador que revisó |
+| `revisada_en` | timestamptz | Opcional. Fecha de la revisión |
+| `ia_resultado` | text | Opcional. artificial, real, sin_configurar, error o no_aplica |
+| `ia_puntaje` | numeric | Opcional. Probabilidad de imagen artificial (0 a 1) |
+| `ia_modelo` | text | Opcional. Modelo del detector |
+| `ia_analizada_en` | timestamptz | Opcional. Fecha del análisis del detector |
+
+Columnas de confianza, revisión y detector agregadas el 28-11-2026 (migración `20261128210000_evidencia_sospechosa_ia.sql`). Las demás columnas de procedencia (origen, hashes, GPS, nonce, metadatos) están en el diccionario v3.
 
 Restricciones CHECK: `fotos_trabajo_creado_en_iso_chk` CHECK (es_marca_tiempo_iso(creado_en)); `fotos_trabajo_tipo_medio_chk` CHECK ((tipo_medio = ANY (ARRAY['foto'::text, 'video'::text]))).
 

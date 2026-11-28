@@ -1,0 +1,43 @@
+@startuml
+title Casos de uso — MyWorksApp\nEvidencia anti-IA y retención de fondos
+skinparam shadowing false
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 16
+skinparam ArrowFontSize 14
+left to right direction
+hide circle
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam rectangle {
+  BackgroundColor #FCFCFD
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam actor {
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam ArrowColor #00205B
+
+actor "Profesional" as P
+actor "Cliente" as C
+actor "Administrador" as A
+actor "Sistema\n(detector de IA)" as S
+
+rectangle "Evidencia y pago en garantía" {
+  usecase "CU-16 Subir evidencia\ny finalizar el trabajo" as U16
+  usecase "CU-72 Analizar evidencia de galería\ny marcarla como sospechosa" as U72
+  usecase "CU-17 Recibir conforme\ny liberar el pago" as U17
+  usecase "CU-73 Revisar evidencia sospechosa\ny liberar o mantener la retención" as U73
+}
+
+P --> U16
+U72 .> U16 : <<extend>>\n(imagen o video\nde la galería)
+S --> U72
+C --> U17
+A --> U73
+U73 .> U17 : <<extend>>\n(pago retenido\npor posible IA)
+@enduml

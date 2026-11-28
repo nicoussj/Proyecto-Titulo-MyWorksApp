@@ -1,0 +1,62 @@
+@startuml
+title Componentes de la verificación anti-IA de la evidencia
+skinparam shadowing false
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 15
+skinparam componentStyle rectangle
+skinparam rectangle {
+  BackgroundColor #FCFCFD
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam database {
+  BackgroundColor #F4F6F8
+  BorderColor #00205B
+  FontColor #00205B
+}
+skinparam ArrowColor #00205B
+left to right direction
+
+rectangle "App móvil (Flutter)" as APP {
+  component "job_photos_page\n(captura, galería, etiquetas)" as JP
+  component "evidence_metadata.dart\n(EXIF, XMP, C2PA, PNG, MP4)" as EM
+  component "evidence_trust.dart\n(textos y badges)" as ET
+}
+rectangle "Web (React)" as WEB {
+  component "JobEvidencePanel\n+ evidenceTrust.ts" as JEP
+}
+rectangle "Consola (Tauri + React)" as CON {
+  component "Evidencia sospechosa\n(evidencia.tsx)" as EV
+  component "Pagos y Liquidaciones\n(aviso de retención)" as PG
+}
+rectangle "Supabase" as SB {
+  component "Edge Function\ndetectar-ia-evidencia" as EF
+  database "PostgreSQL" as PGDB {
+    component "registrar_evidencia_captura\nregistrar_evidencia_galeria\nmarcar_evidencia_sospechosa\nregistrar_resultado_detector_ia" as RPC
+    component "consola_evidencia_sospechosa\nconsola_revisar_evidencia" as CRPC
+    component "triggers: pagos_retener_por_evidencia\nfotos_trabajo_bloquear_procedencia\nfotos_trabajo_bloquear_borrado_sospechosa" as TRG
+    component "fotos_trabajo · alertas_evidencia\nevidencia_procedencia · notificaciones\npagos · auditoria_consola" as TAB
+  }
+  component "Storage: evidencias" as STO
+}
+cloud "Hugging Face Inference\n(modelo detector, plan gratuito)" as HF
+
+JP --> EM
+JP --> ET
+JP --> STO : WebP
+JP --> RPC : RPC
+JP --> EF : invoke
+EF --> HF : HTTPS + HF_TOKEN
+EF --> RPC : service_role
+RPC --> TAB
+TRG --> TAB
+EV --> CRPC
+PG --> TAB : pre-chequeo
+CRPC --> TAB
+JEP --> TAB : lectura (RLS)
+@enduml

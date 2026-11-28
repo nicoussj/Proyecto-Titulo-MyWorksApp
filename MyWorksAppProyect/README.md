@@ -114,6 +114,10 @@ Detalle: [`docs/DICCIONARIO_BASE_DATOS.md`](docs/DICCIONARIO_BASE_DATOS.md) y [`
 
 ---
 
+### Evidencia anti-IA y retención de fondos
+
+Una foto queda **Verificada** solo si se tomó con la cámara de la app, en el lugar y con el trabajo activo. Lo que viene de la galería se analiza por metadatos (marcas de IA, edición, cámara, fecha, GPS, duplicados) y, con token, por un detector de IA gratuito. Si apunta a IA, la evidencia queda **Sospechosa**, se avisa al administrador y el trigger `pagos_retener_por_evidencia` retiene el pago hasta su revisión en la consola. No toca Transbank ni Stripe. Ver [docs/EVIDENCIA_ANTI_IA.md](docs/EVIDENCIA_ANTI_IA.md).
+
 ## Metodología de trabajo
 
 ### En una frase

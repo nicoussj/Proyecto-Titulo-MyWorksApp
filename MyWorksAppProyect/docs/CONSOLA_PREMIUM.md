@@ -15,6 +15,7 @@ Cada sección parte con indicadores calculados en `consola_premium_kpis` y al me
 | Inicio | `/resumen` | Ingresos, comisión, pedidos, finalización, satisfacción, disputas, embudo y lo que necesita atención |
 | Pedidos | `/pedidos` | Totales, en curso, completados, cancelados, ticket, estados y día de la semana. La ficha sigue leyendo el pedido |
 | Disputas | `/disputas` | Abiertas (incluye `abierta` y `en_revision`), SLA, sugerencia marcada como sugerencia, liberar o devolver con frase `LIBERAR` / `REEMBOLSAR` y TOTP contra `webpay-resolve-dispute` |
+| Evidencia sospechosa | `/evidencia` | Desde el 28-11-2026: evidencia marcada por metadatos o detector de IA, con motivos, resultado del detector y la marca «Fondos retenidos». Aprobar o rechazar con motivo y auditoría (`consola_revisar_evidencia`) |
 | Reseñas | `/resenas` | Positivas, negativas, estrellas, temas y comentarios. Fuente `reglas_estrellas`. Ocultar y marcar sospechosa siguen en `consola_moderar_resena` |
 | Clientes | `/usuarios` | Altas, activos en 30 días y frecuencia |
 | Trabajadores | `/profesionales` | Verificados, oficio y estado de la ficha |
