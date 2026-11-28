@@ -30,7 +30,11 @@ void main() {
       if (call.method == 'canLaunch') {
         return !url.startsWith('waze://') || wazeInstalado;
       }
-      if (call.method == 'launch') abiertas.add(url);
+      if (call.method == 'launch') {
+        // Sin la app de Waze el sistema responde false al intentar abrirla.
+        if (url.startsWith('waze://') && !wazeInstalado) return false;
+        abiertas.add(url);
+      }
       return true;
     });
   });

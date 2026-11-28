@@ -22,6 +22,18 @@ class EvidenceCapture {
   final Duration? duration;
 }
 
+/// Qué puede hacer la cámara de evidencia.
+enum EvidenceCameraMode {
+  /// Toque = foto, mantener = video (comportamiento original).
+  photoOrVideo,
+
+  /// Solo foto: un toque la toma.
+  photo,
+
+  /// Solo video: un toque empieza y otro toque detiene (máx. 30 s).
+  video,
+}
+
 /// Vista previa con disparador: toque = foto, mantener = video (hasta 30 s).
 ///
 /// Una presión de menos de [EvidenceVideoLimits.minDuration] siempre termina
@@ -33,7 +45,12 @@ class EvidenceCapture {
 /// Activity global y en algunos dispositivos dejó la app en pantalla negra
 /// tras instalar 1.0.16+18.
 class EvidenceShutterCameraPage extends StatefulWidget {
-  const EvidenceShutterCameraPage({super.key});
+  const EvidenceShutterCameraPage({
+    super.key,
+    this.mode = EvidenceCameraMode.photoOrVideo,
+  });
+
+  final EvidenceCameraMode mode;
 
   @override
   State<EvidenceShutterCameraPage> createState() =>
@@ -57,6 +74,9 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
   /// Se pidió cerrar mientras arrancaba o grababa: se descarta el video.
   bool _cancelRequested = false;
 
+  /// En modo solo foto no se pide el micrófono.
+  bool get _necesitaAudio => widget.mode != EvidenceCameraMode.photo;
+
   @override
   void initState() {
     super.initState();
@@ -79,11 +99,13 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
       if (!camara.isGranted) {
         throw StateError('Se necesita el permiso de cámara para la evidencia.');
       }
-      final microfono = await Permission.microphone.request();
-      if (!microfono.isGranted) {
-        throw StateError(
-          'Se necesita el micrófono para grabar el video de evidencia.',
-        );
+      if (_necesitaAudio) {
+        final microfono = await Permission.microphone.request();
+        if (!microfono.isGranted) {
+          throw StateError(
+            'Se necesita el micrófono para grabar el video de evidencia.',
+          );
+        }
       }
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
@@ -96,7 +118,7 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
       final controller = CameraController(
         back,
         ResolutionPreset.high,
-        enableAudio: true,
+        enableAudio: _necesitaAudio,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
       await controller.initialize();
@@ -157,7 +179,10 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
     _starting = true;
     _stopRequested = false;
     _cancelRequested = false;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await controller.startVideoRecording();
       final watch = Stopwatch()..start();
@@ -242,6 +267,18 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
         return;
       }
       if (!mounted) return;
+      if (duration < EvidenceVideoLimits.minDuration &&
+          widget.mode == EvidenceCameraMode.video) {
+        // Modo solo video: un toque demasiado corto no se convierte en foto.
+        unawaited(_borrarArchivo(file));
+        if (!mounted) return;
+        setState(() {
+          _recording = false;
+          _elapsed = Duration.zero;
+          _error = 'El video es muy corto. Graba al menos 1 segundo.';
+        });
+        return;
+      }
       if (duration < EvidenceVideoLimits.minDuration) {
         // Presión corta = foto: se descarta el video y se toma la foto.
         // Borrar el temporal no bloquea la UI.
@@ -273,6 +310,47 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
       });
     } finally {
       _stopping = false;
+    }
+  }
+
+  String get _pista {
+    switch (widget.mode) {
+      case EvidenceCameraMode.photo:
+        return 'Toca el botón para tomar la foto';
+      case EvidenceCameraMode.video:
+        return _recording
+            ? 'Toca para detener (máx. 30 s)'
+            : 'Toca el botón para empezar a grabar';
+      case EvidenceCameraMode.photoOrVideo:
+        return _recording
+            ? 'Suelta para detener (máx. 30 s)'
+            : 'Toca para foto · mantén para video';
+    }
+  }
+
+  Widget _disparador() {
+    switch (widget.mode) {
+      case EvidenceCameraMode.photo:
+        return EvidenceTapButton(
+          key: EvidenceTapButton.photoKey,
+          label: 'Tomar foto',
+          onTap: _tomarFoto,
+        );
+      case EvidenceCameraMode.video:
+        return EvidenceTapButton(
+          key: EvidenceTapButton.videoKey,
+          label: _recording ? 'Detener grabación' : 'Empezar a grabar',
+          recording: _recording,
+          red: true,
+          onTap: _recording ? _detenerVideo : _empezarVideo,
+        );
+      case EvidenceCameraMode.photoOrVideo:
+        return EvidenceShutterButton(
+          onPhoto: _tomarFoto,
+          onVideoStart: _empezarVideo,
+          onVideoEnd: _detenerVideo,
+          isRecording: _recording,
+        );
     }
   }
 
@@ -354,18 +432,11 @@ class _EvidenceShutterCameraPageState extends State<EvidenceShutterCameraPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _recording
-                            ? 'Suelta para detener (máx. 30 s)'
-                            : 'Toca para foto · mantén para video',
+                        _pista,
                         style: const TextStyle(color: Colors.white70),
                       ),
                       const SizedBox(height: 12),
-                      EvidenceShutterButton(
-                        onPhoto: _tomarFoto,
-                        onVideoStart: _empezarVideo,
-                        onVideoEnd: _detenerVideo,
-                        isRecording: _recording,
-                      ),
+                      _disparador(),
                     ],
                   ),
                 ),

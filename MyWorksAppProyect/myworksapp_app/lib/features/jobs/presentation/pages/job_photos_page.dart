@@ -90,6 +90,8 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     XFile file,
     String mime, {
     _PendingEvidence? retryOf,
+    String? mensajeExito,
+    bool origenGaleria = true,
   }) async {
     final userId = supabase.auth.currentUser?.id;
     if (userId == null) {
@@ -119,7 +121,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             filePath: file.path,
             byteLength: length,
             mime: mime,
-            origenCaptura: 'galeria',
+            origenCaptura: origenGaleria ? 'galeria' : null,
             onProgress: (progress) {
               if (!mounted) return;
               setState(() => _uploadFraction = progress.fraction);
@@ -135,7 +137,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             bytes: webp,
             mime: 'image/webp',
             imageWebp: webp,
-            origenCaptura: 'galeria',
+            origenCaptura: origenGaleria ? 'galeria' : null,
             onProgress: (progress) {
               if (!mounted) return;
               setState(() => _uploadFraction = progress.fraction);
@@ -149,8 +151,11 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        mime.startsWith('video/') ? 'Video agregado' : 'Foto agregada',
-        type: AppSnackBarType.success,
+        mensajeExito ??
+            (mime.startsWith('video/') ? 'Video agregado' : 'Foto agregada'),
+        type: mensajeExito == null
+            ? AppSnackBarType.success
+            : AppSnackBarType.warning,
       );
     } catch (e) {
       if (!mounted) return;
@@ -163,43 +168,101 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
   }
 
 
-  Future<Position> _gpsDeLaCaptura() async {
-    var permiso = await Geolocator.checkPermission();
-    if (permiso == LocationPermission.denied) {
-      permiso = await Geolocator.requestPermission();
-    }
-    if (permiso == LocationPermission.denied ||
-        permiso == LocationPermission.deniedForever) {
-      throw StateError(
-        'Se necesita el GPS del teléfono para registrar la evidencia.',
+  /// GPS de la captura; `null` si no hay permiso, no hay señal o tarda mucho.
+  /// La falta de GPS nunca bloquea la subida: la evidencia queda no verificada.
+  Future<Position?> _gpsOpcional() async {
+    try {
+      var permiso = await Geolocator.checkPermission();
+      if (permiso == LocationPermission.denied) {
+        permiso = await Geolocator.requestPermission();
+      }
+      if (permiso == LocationPermission.denied ||
+          permiso == LocationPermission.deniedForever) {
+        return null;
+      }
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
       );
+    } catch (_) {
+      return null;
     }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 12),
-      ),
+  }
+
+  /// Texto si la captura NO se puede verificar (sin GPS, lejos del trabajo o
+  /// trabajo sin coordenadas); `null` si está dentro del radio (mismo umbral
+  /// que el RPC). Nunca lanza: solo decide si va por la vía verificada.
+  Future<String?> _motivoNoVerificable(Position? gps) async {
+    if (gps == null) return 'sin ubicación del teléfono';
+    try {
+      final job = await _jobRepository.getJobById(widget.jobId);
+      final jobLat = job?.latitude;
+      final jobLng = job?.longitude;
+      if (jobLat == null || jobLng == null) {
+        return 'el trabajo no tiene ubicación';
+      }
+      final dist = Geolocator.distanceBetween(
+        gps.latitude,
+        gps.longitude,
+        jobLat,
+        jobLng,
+      );
+      if (dist <= _kRadioEvidenciaMetros) return null;
+      final km = (dist / 1000).toStringAsFixed(1);
+      return 'estás a $km km del lugar del trabajo';
+    } catch (_) {
+      return 'no se pudo comprobar la ubicación';
+    }
+  }
+
+  /// Sube la captura sin procedencia verificada (mismo camino que la galería).
+  Future<void> _guardarSinVerificar(
+    XFile file,
+    String mime,
+    String motivo, {
+    _PendingEvidence? retryOf,
+  }) async {
+    final esVideo = mime.startsWith('video/');
+    if (retryOf?.persisted == true) {
+      await _marcarNoVerificada(esVideo: esVideo);
+      return;
+    }
+    await _saveEvidence(
+      file,
+      mime,
+      retryOf: retryOf,
+      origenGaleria: false,
+      mensajeExito: esVideo
+          ? 'El video quedó guardado, pero no cuenta como evidencia verificada ($motivo)'
+          : 'La foto quedó guardada, pero no cuenta como evidencia verificada ($motivo)',
     );
   }
 
-  /// Pre-chequeo local (mismo umbral que el RPC). Evita subir huérfanos a 19 km.
-  Future<void> _assertGpsDentroDeRadio(Position gps) async {
-    final job = await _jobRepository.getJobById(widget.jobId);
-    final jobLat = job?.latitude;
-    final jobLng = job?.longitude;
-    if (jobLat == null || jobLng == null) return;
-    final dist = Geolocator.distanceBetween(
-      gps.latitude,
-      gps.longitude,
-      jobLat,
-      jobLng,
+  /// La fila ya existe: solo se informa que quedó como no verificada.
+  Future<void> _marcarNoVerificada({required bool esVideo}) async {
+    if (!mounted) return;
+    setState(() {
+      _pendingRetry = null;
+      _uploadError = null;
+    });
+    await _loadPhotos();
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      esVideo
+          ? 'El video quedó guardado, pero no cuenta como evidencia verificada'
+          : 'La foto quedó guardada, pero no cuenta como evidencia verificada',
+      type: AppSnackBarType.warning,
     );
-    if (dist <= _kRadioEvidenciaMetros) return;
-    final km = (dist / 1000).toStringAsFixed(1);
-    throw StateError(
-      'Estás fuera del radio de evidencia del trabajo ($km km). '
-      'Acércate al lugar del servicio e intenta de nuevo.',
-    );
+  }
+
+  bool _esErrorFueraDeRadio(Object error) {
+    final raw = error is StateError
+        ? error.message.toLowerCase()
+        : ErrorHandler.userMessageFor(error).toLowerCase();
+    return raw.contains('fuera del radio') || raw.contains('gps fuera de radio');
   }
 
   String _mensajeEvidencia(Object error) => ErrorHandler.userMessage(
@@ -243,8 +306,10 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     } catch (_) {}
   }
 
-  /// Cámara de la app: un toque saca foto; mantener presionado graba video.
-  Future<void> _capturar(String tipo) async {
+  /// Cámara de la app en el modo pedido (foto o video). La evidencia de cámara
+  /// queda como "detalle"; el antes/después ya no se elige.
+  Future<void> _capturar(EvidenceCameraMode mode) async {
+    const tipo = 'detalle';
     if (kIsWeb) {
       if (!mounted) return;
       showAppSnackBar(
@@ -257,7 +322,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     try {
       final capture = await Navigator.of(context).push<EvidenceCapture>(
         MaterialPageRoute(
-          builder: (_) => const EvidenceShutterCameraPage(),
+          builder: (_) => EvidenceShutterCameraPage(mode: mode),
         ),
       );
       if (capture == null) return;
@@ -294,8 +359,17 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     if (limite != null) {
       throw StateError(limite);
     }
-    final gps = await _gpsDeLaCaptura();
-    await _assertGpsDentroDeRadio(gps);
+    final gps = await _gpsOpcional();
+    final noVerificable = await _motivoNoVerificable(gps);
+    if (gps == null || noVerificable != null) {
+      await _guardarSinVerificar(
+        file,
+        mime,
+        noVerificable ?? 'sin ubicación del teléfono',
+        retryOf: retryOf,
+      );
+      return;
+    }
     final fileId = retryOf?.fileId ?? const Uuid().v4();
     final nonce = retryOf?.nonce ??
         await supabase.rpc('pedir_nonce_evidencia', params: {
@@ -383,6 +457,12 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             : AppSnackBarType.error,
       );
     } catch (e) {
+      if (persisted && _esErrorFueraDeRadio(e)) {
+        // El servidor midió otra distancia: el archivo ya está subido y queda
+        // como no verificado, sin bloquear al usuario.
+        await _marcarNoVerificada(esVideo: true);
+        return;
+      }
       final noReintentable = _esErrorEvidenciaNoReintentable(e);
       if (persisted && noReintentable) {
         await _descartarHuerfano(fileId: fileId, userId: userId, mime: mime);
@@ -421,9 +501,18 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     if (userId == null) {
       throw StateError('Inicia sesión para subir evidencia');
     }
+    final gps = await _gpsOpcional();
+    final noVerificable = await _motivoNoVerificable(gps);
+    if (gps == null || noVerificable != null) {
+      await _guardarSinVerificar(
+        file,
+        _mimeFor(file, video: false),
+        noVerificable ?? 'sin ubicación del teléfono',
+        retryOf: retryOf,
+      );
+      return;
+    }
     final original = await file.readAsBytes();
-    final gps = await _gpsDeLaCaptura();
-    await _assertGpsDentroDeRadio(gps);
     final fileId = retryOf?.fileId ?? const Uuid().v4();
     final nonce = retryOf?.nonce ??
         await supabase.rpc('pedir_nonce_evidencia', params: {
@@ -497,6 +586,10 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             : AppSnackBarType.error,
       );
     } catch (e) {
+      if (persisted && _esErrorFueraDeRadio(e)) {
+        await _marcarNoVerificada(esVideo: false);
+        return;
+      }
       final noReintentable = _esErrorEvidenciaNoReintentable(e);
       // Negocio (GPS/hash): borra huérfano. Red/RPC transitorio: conserva fila y reusa fileId.
       if (persisted && noReintentable) {
@@ -581,40 +674,29 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera),
-              title: const Text('Evidencia del antes'),
+              title: const Text('Tomar foto'),
               subtitle: const Text(
-                'Toque para foto, mantenga para video. Queda verificada.',
+                'Con la cámara. Queda verificada si estás en el lugar.',
               ),
               onTap: () {
                 Navigator.pop(ctx);
-                _capturar('antes');
+                _capturar(EvidenceCameraMode.photo);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Evidencia del después'),
+              leading: const Icon(Icons.videocam),
+              title: const Text('Grabar video'),
               subtitle: const Text(
-                'Toque para foto, mantenga para video. Queda verificada.',
+                'Con la cámara, hasta 30 s. Queda verificado si estás en el lugar.',
               ),
               onTap: () {
                 Navigator.pop(ctx);
-                _capturar('despues');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.center_focus_strong),
-              title: const Text('Detalle del trabajo'),
-              subtitle: const Text(
-                'Toque para foto, mantenga para video. Queda verificada.',
-              ),
-              onTap: () {
-                Navigator.pop(ctx);
-                _capturar('detalle');
+                _capturar(EvidenceCameraMode.video);
               },
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Elegir foto de galería'),
+              title: const Text('Subir imagen de la galería'),
               subtitle: const Text('Queda como no verificada'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -622,8 +704,8 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.videocam),
-              title: const Text('Elegir video de galería'),
+              leading: const Icon(Icons.video_library),
+              title: const Text('Subir video de la galería'),
               subtitle: const Text('Queda como no verificado'),
               onTap: () {
                 Navigator.pop(ctx);
