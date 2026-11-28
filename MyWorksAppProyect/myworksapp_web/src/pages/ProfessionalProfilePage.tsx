@@ -8,6 +8,7 @@ import { leerProfesionalesParecidos, leerResumenResenas } from '../data/fichaPub
 import { usePageMeta } from '../hooks/usePageMeta';
 import { supabase } from '../supabaseClient';
 import type { SearchWorker } from '../components/SearchResultsView';
+import { fallbackToInitials } from '../components/photoFallback';
 
 type ProfileRow = {
   id_usuario: string;
@@ -132,6 +133,7 @@ export function ProfessionalProfilePage({
           <article className="profile-public">
             <img
               src={profilePhotoOrInitials(row.ruta_foto_perfil, name, row.id_usuario)}
+              onError={fallbackToInitials(name, row.id_usuario)}
               alt={`Foto de ${name}`}
               width={96}
               height={96}

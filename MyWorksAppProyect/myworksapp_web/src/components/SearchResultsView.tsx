@@ -16,6 +16,7 @@ import { supabase } from '../supabaseClient';
 import { BrandLogo } from './BrandLogo';
 import { profileLabel } from '../profileLabel';
 import { sortSearchWorkers, type CatalogSort } from '../catalogSort';
+import { fallbackToInitials } from './photoFallback';
 
 const PremiumSearchMap = lazy(() =>
   import('./PremiumSearchMap').then((m) => ({ default: m.PremiumSearchMap })),
@@ -320,6 +321,7 @@ export function SearchResultsView({
                   <button type="button" className="pro-card-hit" onClick={() => onSelectWorker(w)}>
                   <img
                     src={w.photoUrl}
+                    onError={fallbackToInitials(w.name, w.id)}
                     alt={`${w.name}, ${w.profession}`}
                     className="pro-card-photo"
                     width={72}
