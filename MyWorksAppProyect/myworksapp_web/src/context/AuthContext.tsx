@@ -37,7 +37,7 @@ export const WEB_CLIENT_ROLE_MESSAGE =
 async function enforceWebClientRole(profile: Profile | null): Promise<Profile | null> {
   if (!profile) return null;
   if (profile.role !== 'usuario') {
-    await signOut(supabase);
+    await signOut(supabase, 'local');
     throw new AuthError(WEB_CLIENT_ROLE_MESSAGE);
   }
   return profile;
@@ -187,12 +187,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const cancelPasswordReset = useCallback(async () => {
     clearPasswordResetParam();
     setRecoveringPassword(false);
-    await signOut(supabase);
+    await signOut(supabase, 'local');
     setProfile(null);
   }, []);
 
   const logout = useCallback(async () => {
-    await signOut(supabase);
+    await signOut(supabase, 'local');
     setProfile(null);
     setError(null);
   }, []);

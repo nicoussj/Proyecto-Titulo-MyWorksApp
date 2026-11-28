@@ -62,7 +62,7 @@ describe('sesión del cliente web', () => {
     auth.getSessionProfile.mockResolvedValue({ ...cliente, role: 'trabajador' });
     const { result } = await mount();
     expect(result.current.error).toBe(WEB_CLIENT_ROLE_MESSAGE);
-    expect(auth.signOut).toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalledWith(expect.anything(), 'local');
     act(() => result.current.clearError());
     expect(result.current.error).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('sesión del cliente web', () => {
     expect(result.current.recoveringPassword).toBe(true);
     await act(() => result.current.cancelPasswordReset());
     expect(result.current.recoveringPassword).toBe(false);
-    expect(auth.signOut).toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalledWith(expect.anything(), 'local');
   });
 
   it('canjea ?code= y abre la recuperación', async () => {
