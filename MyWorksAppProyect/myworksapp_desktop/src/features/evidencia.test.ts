@@ -18,6 +18,6 @@ test('traduce motivos y procedencia sospechosa', () => {
 
 test('describe el resultado del detector', () => {
   assert.match(textoDetector({ ia_resultado: 'artificial', ia_puntaje: 0.91 }), /91 %/);
-  assert.match(textoDetector({ ia_resultado: 'sin_configurar', ia_puntaje: null }), /HF_TOKEN/);
+  assert.match(textoDetector({ ia_resultado: 'sin_configurar', ia_puntaje: null }), /no está configurado/);
   assert.match(textoDetector({ ia_resultado: null }), /sin resultado/);
 });
