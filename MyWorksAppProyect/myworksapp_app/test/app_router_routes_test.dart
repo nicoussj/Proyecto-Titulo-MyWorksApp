@@ -84,6 +84,33 @@ void main() {
       });
     }
   }
+  // B8: initialLocation es el onboarding; sin sesión se repetía en cada
+  // arranque aunque ya se hubiera visto (por ejemplo tras cerrar sesión).
+  testWidgets('sin sesión y onboarding visto: va a bienvenida', (tester) async {
+    fakePrefs = {'onboarding_completed': true};
+    var fin = false;
+    await smokeWidget(
+      tester,
+      () => const SizedBox(),
+      signedIn: false,
+      interact: false,
+      appRoute: AppConstants.routeOnboarding,
+      script: (t) async {
+        for (var i = 0; i < 6; i++) {
+          await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await t.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.text('Bienvenido a My Works App'), findsNothing);
+        expect(find.text('Comenzar Ahora'), findsOneWidget);
+        fin = true;
+      },
+    );
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
+  });
+
   for (final onboarded in [true, false]) {
     for (final route in _routes) {
       testWidgets('ruta $route sin sesión (onboarding $onboarded)',

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:myworksapp/core/services/evidence_storage_path.dart';
 import 'package:myworksapp/features/jobs/presentation/pages/evidence_shutter_camera_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myworksapp/features/jobs/presentation/pages/job_photos_page.dart';
@@ -164,6 +165,91 @@ void main() {
       );
     });
   }
+
+  // B4/B5: el video de galería se declaraba siempre video/mp4 (un .mov quedaba
+  // como .mp4 y un .3gp se subía mal etiquetado) y el origen quedaba
+  // 'desconocido' en vez de 'galeria'.
+  testWidgets(
+      'galería: el tipo del video sale de su extensión y el origen es galería',
+      (t) async {
+    final dir = Directory('${Directory.systemTemp.path}/mwa_test_galeria')
+      ..createSync(recursive: true);
+    final mov = File('${dir.path}/clip.mov')
+      ..writeAsBytesSync(List<int>.filled(4096, 3));
+    final tresgp = File('${dir.path}/clip.3gp')
+      ..writeAsBytesSync(List<int>.filled(4096, 3));
+    addTearDown(() => fakePickerVideoPath = null);
+    var fin = false;
+    await smokeWidget(
+      t,
+      () => const JobPhotosPage(jobId: _job),
+      interact: false,
+      setup: (b) => b.tables['fotos_trabajo'] = [],
+      script: (t) async {
+        final b = FakeBackend.instance;
+        fakePickerVideoPath = mov.path;
+        await _elegir(t, 'Elegir video de galería');
+        final subidas = b
+            .calls('/storage/v1/object/evidencias/')
+            .where((r) => r.method == 'POST')
+            .map((r) => r.url.path)
+            .toList();
+        expect(subidas.length, 1);
+        expect(subidas.single, endsWith('.mov'));
+        final filas = b
+            .calls('/rest/v1/fotos_trabajo')
+            .where((r) => r.method == 'POST')
+            .map((r) => r.json)
+            .toList();
+        expect(filas.length, 1);
+        final fila = (filas.single is List ? filas.single.first : filas.single)
+            as Map<String, dynamic>;
+        expect(fila['tipo_medio'], 'video');
+        expect(fila['origen_captura'], 'galeria');
+        expect(fila['ruta_foto'], endsWith('.mov'));
+
+        b.requests.clear();
+        fakePickerVideoPath = tresgp.path;
+        await _elegir(t, 'Elegir video de galería');
+        expect(
+          b
+              .calls('/storage/v1/object/evidencias/')
+              .where((r) => r.method == 'POST'),
+          isEmpty,
+        );
+        expect(
+          b.calls('/rest/v1/fotos_trabajo').where((r) => r.method == 'POST'),
+          isEmpty,
+        );
+        // El .3gp se declara video/3gpp y validate lo rechaza con aviso.
+        expect(
+          EvidenceStoragePath.validate(
+            mime: EvidenceStoragePath.videoMimeForPath(tresgp.path),
+            byteLength: 4096,
+          ),
+          contains('Solo se aceptan'),
+        );
+
+        b.requests.clear();
+        fakePickerVideoPath = null;
+        await _elegir(t, 'Elegir foto de galería');
+        final foto = b
+            .calls('/rest/v1/fotos_trabajo')
+            .where((r) => r.method == 'POST')
+            .map((r) => r.json)
+            .toList();
+        expect(foto.length, 1);
+        final filaFoto = (foto.single is List ? foto.single.first : foto.single)
+            as Map<String, dynamic>;
+        expect(filaFoto['tipo_medio'], 'foto');
+        expect(filaFoto['origen_captura'], 'galeria');
+        fin = true;
+      },
+    );
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
+  });
 
   // Regresión B4: el botón Eliminar del visor abre la confirmación y, al
   // confirmar, borra la evidencia (antes el pop cerraba el diálogo).

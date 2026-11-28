@@ -103,13 +103,19 @@ final routerProvider = Provider<GoRouter>((ref) {
 
         // Primera vez: el onboarding va antes que welcome o login
         // (en web el navegador puede reabrir /login de una sesión anterior).
-        if (!isLoggedIn &&
-            state.matchedLocation != AppConstants.routeOnboarding) {
+        // Ya visto: initialLocation es el onboarding, así que sin esto se
+        // repetía en cada arranque sin sesión (por ejemplo tras cerrar sesión).
+        if (!isLoggedIn) {
           final prefs = await SharedPreferences.getInstance();
           final onboardingCompleted =
               prefs.getBool('onboarding_completed') ?? false;
-          if (!onboardingCompleted) {
+          final enOnboarding =
+              state.matchedLocation == AppConstants.routeOnboarding;
+          if (!onboardingCompleted && !enOnboarding) {
             return AppConstants.routeOnboarding;
+          }
+          if (onboardingCompleted && enOnboarding) {
+            return AppConstants.routeWelcome;
           }
         }
 
@@ -167,7 +173,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               return AppConstants.routeWorkerPricingSetup;
             }
           } catch (e, st) {
-            AppLogger.e('No se pudo revisar los precios del profesional', e, st);
+            AppLogger.e(
+                'No se pudo revisar los precios del profesional', e, st);
           }
         }
 
