@@ -79,3 +79,55 @@ class _EvidenceShutterButtonState extends State<EvidenceShutterButton> {
     );
   }
 }
+
+/// Botón de un solo toque para los modos "solo foto" y "solo video".
+class EvidenceTapButton extends StatelessWidget {
+  const EvidenceTapButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.recording = false,
+    this.red = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool recording;
+  final bool red;
+
+  static const Key photoKey = Key('evidence-tap-photo');
+  static const Key videoKey = Key('evidence-tap-video');
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = red ? const Color(0xFFE53935) : Colors.white;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 84,
+          height: 84,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 4),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(recording ? 12 : 34),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

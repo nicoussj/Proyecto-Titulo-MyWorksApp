@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -109,8 +108,8 @@ class ExternalMapLauncher {
     final ok = await abierto;
     if (ok || messenger == null || !messenger.mounted) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: const Text(
+      const SnackBar(
+        content: Text(
           'No se pudo abrir el mapa. Revisa que tengas un navegador o la app instalada.',
         ),
         backgroundColor: AppColors.error,

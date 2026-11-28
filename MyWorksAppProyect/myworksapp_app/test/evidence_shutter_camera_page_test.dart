@@ -171,6 +171,34 @@ Future<List<EvidenceCapture?>> _open(WidgetTester tester) async {
   return results;
 }
 
+/// Igual que [_open] pero con un modo de cámara concreto.
+Future<List<EvidenceCapture?>> _openMode(
+  WidgetTester tester,
+  EvidenceCameraMode mode,
+) async {
+  final results = <EvidenceCapture?>[];
+  await tester.pumpWidget(MaterialApp(
+    home: Builder(
+      builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () async {
+            results.add(await Navigator.of(context).push<EvidenceCapture>(
+              MaterialPageRoute(
+                  builder: (_) => EvidenceShutterCameraPage(mode: mode)),
+            ));
+          },
+          child: const Text('abrir'),
+        ),
+      ),
+    ),
+  ));
+  await tester.tap(find.text('abrir'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump();
+  return results;
+}
+
 Future<TestGesture> _hold(WidgetTester tester) async {
   final gesture = await tester.startGesture(
     tester.getCenter(find.byKey(EvidenceShutterButton.shutterKey)),
@@ -337,6 +365,58 @@ void main() {
     expect(capture.isVideo, isTrue);
     expect(capture.file.path, '/tmp/evidencia.mp4');
     expect(capture.duration! >= const Duration(seconds: 1), isTrue);
+  });
+
+  group('modos de la cámara de evidencia', () {
+    testWidgets('modo foto: un toque toma la foto y no pide micrófono',
+        (tester) async {
+      permissions.microphone = PermissionStatus.permanentlyDenied;
+      final results = await _openMode(tester, EvidenceCameraMode.photo);
+      expect(find.text('Toca el botón para tomar la foto'), findsOneWidget);
+      expect(find.byKey(EvidenceShutterButton.shutterKey), findsNothing);
+      await tester.tap(find.byKey(EvidenceTapButton.photoKey));
+      await tester.pumpAndSettle();
+      expect(results.single!.isVideo, isFalse);
+      expect(results.single!.file.path, '/tmp/evidencia.jpg');
+      expect(camera.stopped, 0);
+    });
+
+    testWidgets('modo video: un toque empieza y otro detiene', (tester) async {
+      final results = await _openMode(tester, EvidenceCameraMode.video);
+      expect(
+          find.text('Toca el botón para empezar a grabar'), findsOneWidget);
+      await tester.tap(find.byKey(EvidenceTapButton.videoKey));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('REC'), findsOneWidget);
+      expect(find.text('Toca para detener (máx. 30 s)'), findsOneWidget);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.byKey(EvidenceTapButton.videoKey));
+      await tester.pumpAndSettle();
+      final capture = results.single!;
+      expect(capture.isVideo, isTrue);
+      expect(capture.file.path, '/tmp/evidencia.mp4');
+      expect(capture.duration! >= const Duration(seconds: 1), isTrue);
+      expect(camera.pictures, 0);
+    });
+
+    testWidgets('modo video: un toque demasiado corto avisa y no toma foto',
+        (tester) async {
+      final results = await _openMode(tester, EvidenceCameraMode.video);
+      await tester.tap(find.byKey(EvidenceTapButton.videoKey));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(EvidenceTapButton.videoKey));
+      await tester.pumpAndSettle();
+      expect(find.text('El video es muy corto. Graba al menos 1 segundo.'),
+          findsOneWidget);
+      expect(find.text('REC'), findsNothing);
+      expect(camera.pictures, 0);
+      expect(results, isEmpty);
+    });
   });
 
   testWidgets('si no puede empezar a grabar lo informa', (tester) async {
