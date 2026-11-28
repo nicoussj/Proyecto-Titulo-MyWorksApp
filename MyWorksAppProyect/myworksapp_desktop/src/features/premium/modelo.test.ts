@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clasificarComentario, rango, redactar, variacion, ventanaVirtual } from './modelo.ts';
+import { clasificarComentario, rango, redactar, variacion } from './modelo.ts';
 
 test('clasifica por estrellas y marca temas', () => {
   const buena = clasificarComentario(5, 'Llegó puntual y dejó todo limpio');
@@ -40,12 +40,4 @@ test('el rango deja el período anterior del mismo largo', () => {
   assert.equal(largo, 7 * 86_400_000);
   assert.equal(anterior, largo);
   assert.equal(fechas.anteriorHasta, fechas.desde);
-});
-
-test('la ventana virtual no pinta las 10.000 filas', () => {
-  const arriba = ventanaVirtual(0, 360, 36, 10_000);
-  assert.ok(arriba.fin - arriba.inicio < 30);
-  const fondo = ventanaVirtual(10_000 * 36 - 360, 360, 36, 10_000);
-  assert.ok(fondo.inicio > 9800);
-  assert.equal(fondo.fin, 10_000);
 });

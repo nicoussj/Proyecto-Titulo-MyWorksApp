@@ -163,11 +163,3 @@ export function comoAnalitica(value: unknown): Analitica | null {
     atencion: Array.isArray(row.atencion) ? row.atencion : [],
   };
 }
-
-/** Ventana visible de una tabla virtual. Se prueba con 10.000 filas. */
-export function ventanaVirtual(scrollTop: number, altoVista: number, altoFila: number, total: number, extra = 4): { inicio: number; fin: number } {
-  const fila = Math.max(1, altoFila);
-  const inicio = Math.max(0, Math.floor(scrollTop / fila) - extra);
-  const fin = Math.min(total, Math.ceil((scrollTop + altoVista) / fila) + extra);
-  return { inicio, fin };
-}

@@ -102,7 +102,7 @@ export function SeguridadPage() {
       <div className="spread">
         <div>
           <h1>Seguridad</h1>
-          <p className="muted">Se actualiza cada 8 segundos. Los incidentes también llegan por Realtime.</p>
+          <p className="muted">Los datos se actualizan solos.</p>
         </div>
         <span className="muted nums">{panel.data ? `Actualizado ${formatDateTime(asText(data.generado_en, ''))}` : 'Esperando datos'}</span>
       </div>
@@ -154,7 +154,7 @@ export function SeguridadPage() {
       <>
       <article className="panel stack">
         <h2>Actividad reciente de acceso</h2>
-        {auth.length === 0 ? <EmptyState title="Sin eventos de Auth en las últimas 24 horas." detail="Los intentos fallidos de esta consola se suman aunque GoTrue no los guarde." /> : null}
+        {auth.length === 0 ? <EmptyState title="Sin intentos de acceso en las últimas 24 horas." /> : null}
         <ul className="timeline">
           {auth.map((row, index) => (
             <li key={`${asText(row.cuando)}-${index}`}>{formatDateTime(asText(row.cuando, ''))} · {asText(row.accion)} · {asText(row.correo)} · {asText(row.ip)}</li>
@@ -196,7 +196,7 @@ export function SeguridadPage() {
 
       <article className="panel stack">
         <h2>Incidentes</h2>
-        {incidentes.length === 0 ? <EmptyState title="No hay incidentes en el historial." detail="Se abren solos cuando un conteo cruza su umbral." /> : null}
+        {incidentes.length === 0 ? <EmptyState title="No hay incidentes en el historial." detail="Se crean cuando un recuento supera el umbral." /> : null}
         {incidentes.map((row) => (
           <div key={asText(row.id)} className="spread">
             <div>

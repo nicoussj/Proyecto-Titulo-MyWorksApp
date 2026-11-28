@@ -43,7 +43,7 @@ export function InvitePasswordScreen({
           }}
         >
           <h1>Define tu contraseña</h1>
-          <p className="muted">El enlace de invitación o de recuperación abre esta pantalla.</p>
+          <p className="muted">Elige una contraseña para tu cuenta.</p>
           <label className="field">
             <span>Nueva contraseña</span>
             <input type={show ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />

@@ -40,7 +40,7 @@ export function ColaResenasDudosas() {
   return (
     <section className="stack">
       <h2>Reseñas dudosas</h2>
-      <p className="muted">Las marcó el registro de la calificación. Ocultar usa la misma moderación de reseñas.</p>
+      <p className="muted">Reseñas marcadas para revisión.</p>
       {query.isLoading ? <p role="status">Cargando la cola…</p> : null}
       {query.isError ? (
         <ErrorState message={describeLoadError(query.error, 'No se pudo leer la cola.')} onRetry={() => void query.refetch()} />

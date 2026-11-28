@@ -26,7 +26,6 @@ Cada sección parte con indicadores calculados en `consola_premium_kpis` y al me
 | Reportes | `/informes` | El mismo paquete de negocio, con imprimir para PDF |
 | Auditoría | `/auditoria` | Hechos de la bitácora por acción y por rol |
 | Configuración | `/ajustes` | `app_config` con la política de `is_admin()` que ya está en main |
-| Sistema de diseño | `/sistema-diseno` | Componentes y tabla virtual de 10.000 filas |
 
 La prioridad pedida (reseñas, pedidos y disputas) tiene lista, filtro, detalle y confirmación. El resto de las 13 secciones tiene la banda de indicadores y gráficos encima de la operación que ya existía.
 
@@ -57,7 +56,7 @@ El listado de reseñas falló la primera vez: `puntaje` es `integer` y la funci�
 ## Qué no quedó
 
 - `supabase start` completo no se usó. Postgres, PostgREST y GoTrue sí. Realtime no entra en esta verificación.
-- No hay hora de aceptación ni de término del pedido, ni respuesta pública a una reseña, ni retención a 30/90 días. Esos indicadores quedan en «Sin dato».
+- No hay hora de aceptación ni de término del pedido, ni respuesta pública a una reseña. Esos indicadores no se muestran. La retención se calcula con los pedidos reales (clientes del período que ya habían pedido antes). La lectura de avisos usa el marcado como leído en la app.
 - No hay tablero Kanban persistente ni mapa geográfico. La bandeja es lista con plazo, y el lugar se ve como ranking de comunas.
 - `feat/ia-ml` sigue sin merge. La consola llama por nombre a `asistente-solicitud` y `moderar-mensaje`. Si no responden, lo dice y no decide. El texto que saldría se redacta: sin RUT, teléfono ni correo.
 - Los pagos en vivo no se probaron contra Transbank. El E2E real confirma el diálogo de reembolso y comprueba que no aparece «Disputa actualizada», porque `webpay-resolve-dispute` no está en este entorno. No se movió dinero.
@@ -79,7 +78,7 @@ En el Postgres local, con datos sintéticos del 1 al 22 de noviembre de 2026, la
 
 ## Pruebas
 
-- Unitarias: `npm test` en `myworksapp_desktop`. 30 pruebas, 30 en verde. Incluyen clasificación, variación, redacción de RUT y la ventana virtual de 10.000 filas.
+- Unitarias: `npm test` en `myworksapp_desktop`. Incluyen clasificación, variación y redacción de RUT.
 - Playwright de interfaz con `?captura=local`: `e2e/premium.spec.ts` y `e2e/recorrido.spec.ts`, 3 de 3 en verde.
 - Playwright contra PostgREST y GoTrue locales, sin `?captura=local`: `e2e/real.spec.ts`, 1 de 1 en verde. Entra con TOTP (aal2), filtra reseñas negativas, busca un pedido, confirma el diálogo de reembolso sin que la disputa quede actualizada, y cancela «Liberar» en pagos.
 - `npm run build`: correcto.
@@ -91,7 +90,7 @@ En el Postgres local, con datos sintéticos del 1 al 22 de noviembre de 2026, la
 
 `docs/pruebas/consola-premium/capturas/`
 
-Regeneradas desde la sesión real con aal2, en claro y oscuro: `inicio`, `pedidos`, `disputas`, `resenas`, `clientes`, `trabajadores`, `verificaciones`, `pagos`, `soporte`, `notificaciones`, `seguridad`, `reportes`, `auditoria`, `configuracion`, `sistema-diseno`.
+Regeneradas desde la sesión real con aal2, en claro y oscuro: `inicio`, `pedidos`, `disputas`, `resenas`, `clientes`, `trabajadores`, `verificaciones`, `pagos`, `soporte`, `notificaciones`, `seguridad`, `reportes`, `auditoria`, `configuracion`.
 
 Video corto del recorrido de desarrollo: `docs/pruebas/consola-premium/capturas/recorrido.webm`.
 

@@ -12,7 +12,7 @@ function base(seccion: string, kpis: Analitica['kpis'], series: Analitica['serie
     seccion,
     fuente: 'muestra_local',
     sin_movimiento: false,
-    nota: 'Muestra local de desarrollo. No es producción y no mueve dinero.',
+    nota: 'Datos de demostración. No es el ambiente real y no mueve dinero.',
     kpis,
     series,
     desgloses: extra.desgloses ?? [],
@@ -29,13 +29,12 @@ export function muestraAnalitica(seccion: string, factor = 1): Analitica {
       { id: 'positivas', etiqueta: 'Positivas', valor: f(72), unidad: 'porcentaje', ayuda: '4 o 5 estrellas.', filtro: 'positivas' },
       { id: 'negativas', etiqueta: 'Negativas', valor: f(16), unidad: 'porcentaje', ayuda: '1 o 2 estrellas.', filtro: 'negativas' },
       { id: 'csat', etiqueta: 'Satisfacción', valor: f(84), unidad: 'porcentaje', ayuda: 'Promedio llevado a 0-100.', filtro: null },
-      { id: 'respuesta', etiqueta: 'Tasa de respuesta', valor: null, unidad: 'porcentaje', ayuda: 'La base no guarda respuesta pública.', filtro: 'sin_responder' },
     ], [
       {
         id: 'sentimiento',
         titulo: 'Positivas, neutras y negativas',
         tipo: 'area',
-        ayuda: 'Fuente: reglas_estrellas en la muestra.',
+        ayuda: 'Clasificación según la nota de estrellas.',
         puntos: dias([
           ['Positivas', '4', '5', '6', '3', '7', '5'],
           ['Neutras', '1', '1', '0', '2', '1', '1'],

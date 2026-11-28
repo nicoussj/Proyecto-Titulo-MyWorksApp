@@ -101,23 +101,6 @@ button.kpi {
 
 .live-dot.is-off { background: var(--warn); }
 
-.virtual-scroll {
-  height: 360px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg-surface);
-}
-
-.virtual-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
 .resena-card {
   display: grid;
   gap: 8px;

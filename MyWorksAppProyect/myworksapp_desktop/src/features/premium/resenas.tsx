@@ -35,7 +35,6 @@ const PESTANAS = [
   ['todas', 'Todas'],
   ['positivas', 'Positivas'],
   ['negativas', 'Negativas'],
-  ['sin_responder', 'Sin responder'],
   ['marcadas', 'Marcadas'],
 ] as const;
 
@@ -91,7 +90,7 @@ export function ResenasPage() {
     <section className="stack">
       <div>
         <h1>Reseñas</h1>
-        <p className="muted">Positivas y negativas, satisfacción y temas. La clasificación marca su fuente.</p>
+
       </div>
       <Banda seccion="resenas" />
       <ColaResenasDudosas />
@@ -118,7 +117,6 @@ export function ResenasPage() {
       {!query.isLoading && filas.length === 0 ? (
         <EmptyState
           title="No hay reseñas en este filtro."
-          detail="Si la función consola_premium_resenas no está aplicada, la lista queda vacía y lo explica la banda de arriba."
         />
       ) : null}
       <div className="stack">
@@ -129,7 +127,7 @@ export function ResenasPage() {
               <SentimientoMarca valor={fila.sentimiento} />
             </div>
             <p>{fila.comentario || 'Sin comentario.'}</p>
-            <p className="muted">{fila.trabajador} · {formatDateTime(fila.creado_en)} · fuente {fila.fuente}</p>
+            <p className="muted">{fila.trabajador} · {formatDateTime(fila.creado_en)}</p>
             <div className="row">
               {fila.temas.map((item) => <span key={item} className="chip">{etiquetaTema(item)}</span>)}
               {fila.alerta_grave ? <Badge value="fallido" /> : null}
@@ -155,11 +153,11 @@ export function ResenasPage() {
             <Button variant="ghost" onClick={() => { setElegida(null); setPropuesta(''); }}>Cerrar</Button>
           </div>
           <p>{elegida.comentario || 'Sin comentario.'}</p>
-          <p className="muted">La respuesta pública no tiene un canal en la base. Puedes ocultarla o marcarla para revisión.</p>
+          <p className="muted">Puedes ocultar la reseña o marcarla para revisión.</p>
           <Button variant="secondary" onClick={() => {
             void supabase.functions.invoke('asistente-solicitud', { body: { texto: redactar(elegida.comentario ?? '') } }).then(({ data, error }) => {
               if (error || capturaActiva()) {
-                setPropuesta('La función asistente-solicitud no está en este entorno. La clasificación sigue siendo reglas_estrellas y la decide una persona.');
+                setPropuesta('No hay una sugerencia automática. Revisa la reseña y decide.');
                 return;
               }
               setPropuesta(`Propuesta, no es una decisión: ${JSON.stringify(data).slice(0, 400)}`);
@@ -186,7 +184,7 @@ export function ResenasPage() {
 }
 
 function SentimientoMarca({ valor }: { valor: Sentimiento }) {
-  const texto = valor === 'positivo' ? 'Positiva' : valor === 'negativo' ? 'Negativa' : valor === 'neutro' ? 'Neutra' : 'Sin dato';
+  const texto = valor === 'positivo' ? 'Positiva' : valor === 'negativo' ? 'Negativa' : valor === 'neutro' ? 'Neutra' : 'Sin nota';
   const clase = valor === 'positivo' ? 'sla-ok' : valor === 'negativo' ? 'sla-bad' : 'sla-warn';
   return <span className={clase}>{texto}</span>;
 }

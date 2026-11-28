@@ -29,7 +29,7 @@ import {
 } from './features/screens';
 import { SeguridadPage } from './features/seguridad';
 import { EvidenciaSospechosaPage } from './features/evidencia';
-import { InformesPage, SistemaDisenoPage, VerificacionesPage } from './features/premium/paginas';
+import { InformesPage, VerificacionesPage } from './features/premium/paginas';
 import { capturaActiva } from './features/premium/captura';
 import {
   authDeepLinkNeedsPassword,
@@ -74,7 +74,6 @@ function Gate() {
           <Route path="/profesionales/:id" element={<ProfesionalesPage />} />
           <Route path="/verificaciones" element={<VerificacionesPage />} />
           <Route path="/informes" element={<InformesPage />} />
-          <Route path="/sistema-diseno" element={<SistemaDisenoPage />} />
           <Route path="/pagos" element={<PagosPage />} />
           <Route path="/pagos/:id" element={<PagosPage />} />
           <Route path="/liquidaciones" element={<LiquidacionesPage />} />
