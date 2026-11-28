@@ -13,6 +13,15 @@ class JobPhotoModel {
   final DateTime createdAt;
   final Uint8List? webpBytes;
 
+  /// confiable | no_verificada | sospechosa (lo decide el servidor).
+  final String? confianza;
+  final List<String> motivos;
+
+  /// aceptada | rechazada | null (revisión del admin).
+  final String? revision;
+  final String? iaResultado;
+  final double? iaPuntaje;
+
   JobPhotoModel({
     required this.id,
     required this.jobId,
@@ -20,6 +29,11 @@ class JobPhotoModel {
     this.mediaType = mediaPhoto,
     required this.createdAt,
     this.webpBytes,
+    this.confianza,
+    this.motivos = const [],
+    this.revision,
+    this.iaResultado,
+    this.iaPuntaje,
   });
 
   bool get isVideo => mediaType == mediaVideo;
@@ -42,6 +56,7 @@ class JobPhotoModel {
   }
 
   factory JobPhotoModel.fromMap(Map<String, dynamic> map) {
+    final motivos = map['motivos_confianza'];
     return JobPhotoModel(
       id: map['id'] as String,
       jobId: map['id_trabajo'] as String,
@@ -49,6 +64,13 @@ class JobPhotoModel {
       mediaType: (map['tipo_medio'] as String?) ?? mediaPhoto,
       createdAt: DateTime.parse(map['creado_en'] as String),
       webpBytes: decodeBytea(map['imagen_webp']),
+      confianza: map['confianza'] as String?,
+      motivos: motivos is List
+          ? motivos.map((e) => '$e').toList(growable: false)
+          : const [],
+      revision: map['revision'] as String?,
+      iaResultado: map['ia_resultado'] as String?,
+      iaPuntaje: (map['ia_puntaje'] as num?)?.toDouble(),
     );
   }
 }
