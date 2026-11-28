@@ -7,7 +7,7 @@ import { usePeriodo } from '../../shell/periodo';
 import { Grafico } from './graficos';
 import { capturaActiva } from './captura';
 import { muestraAnalitica } from './muestras';
-import { comoAnalitica, rango, variacion, type Analitica, type KpiAnalitico } from './modelo';
+import { comoAnalitica, filtrarBanda, rango, variacion, type Analitica, type KpiAnalitico } from './modelo';
 
 function textoValor(kpi: KpiAnalitico): string {
   if (kpi.valor == null) return 'Sin dato';
@@ -25,7 +25,7 @@ function textoVariacion(actual: number | null, anterior: number | null): string 
   return `${signo}${delta.toLocaleString('es-CL', { maximumFractionDigits: 1 })} % vs período anterior`;
 }
 
-export function Banda({ seccion }: { seccion: string }) {
+export function Banda({ seccion, incluir }: { seccion: string; incluir?: readonly string[] }) {
   const { dias } = usePeriodo();
   const [params, setParams] = useSearchParams();
   const filtro = params.get('filtro');
@@ -68,9 +68,10 @@ export function Banda({ seccion }: { seccion: string }) {
     );
   }
 
-  const actual = query.data?.actual;
+  const completa = query.data?.actual;
   const anterior = query.data?.anterior;
-  if (!actual) return null;
+  if (!completa) return null;
+  const actual = filtrarBanda(completa, incluir);
   const previos = new Map((anterior?.kpis ?? []).map((kpi) => [kpi.id, kpi.valor]));
 
   return (

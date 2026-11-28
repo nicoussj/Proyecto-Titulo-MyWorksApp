@@ -27,6 +27,10 @@ import { filtrarDisputas, ordenarDisputas, textoProcedencia } from './disputas/b
 import { PagedTable, type PageResult } from './table';
 import { Banda } from './premium/Banda';
 import { capturaActiva } from './premium/captura';
+
+/** La sección «soporte» trae tickets y reportes; cada pantalla muestra solo lo suyo. */
+const BANDA_SOPORTE = ['abiertos', 'resueltos', 'primera', 'tickets', 'moderacion'];
+const BANDA_REPORTES = ['reportes'];
 export { ResenasPage } from './premium/resenas';
 
 function asPromise<T>(value: PromiseLike<T>): Promise<T> {
@@ -121,7 +125,7 @@ export function ResumenPage() {
         <Queue to="/tickets" label="Tickets sin resolver" value={colas.tickets_abiertos} />
         {permissions.viewErrors ? <Queue to="/errores" label="Errores nuevos" value={colas.errores_nuevos} /> : null}
       </div>
-      <p className="muted">No hay fecha de término del trabajo en la base, así que este resumen no cuenta «completados».</p>
+      <p className="muted">Estas colas no incluyen «completados». La tarjeta «Pedidos completados» cuenta los pedidos creados en el período que hoy están completados, porque la base no guarda la fecha de término.</p>
     </section>
   );
 }
@@ -419,7 +423,7 @@ export function TicketsPage() {
   return (
     <Gate allow={permissions.supportQueue}>
       <h1>Soporte y moderación</h1>
-      <Banda seccion="soporte" />
+      <Banda seccion="soporte" incluir={BANDA_SOPORTE} />
       <p className="muted">Si la app todavía no abre tickets, la lista queda vacía. La respuesta queda en el hilo y en la bitácora.</p>
       <label className="field">
         <span>Estado</span>
@@ -503,7 +507,7 @@ export function ReportesPage() {
   return (
     <Gate allow={permissions.viewPeople}>
       <h1>Reportes y abuso</h1>
-      <Banda seccion="soporte" />
+      <Banda seccion="soporte" incluir={BANDA_REPORTES} />
       <p className="muted">Si nadie ha reportado, la lista queda vacía. Descartar o sancionar no borra la fila.</p>
       <label className="field">
         <span>Estado</span>

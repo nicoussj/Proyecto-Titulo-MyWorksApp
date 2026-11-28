@@ -5,7 +5,7 @@ export interface NavItem {
   label: string;
   group: string;
   icon: string;
-  badge?: 'disputas' | 'verificaciones' | 'seguridad';
+  badge?: 'disputas' | 'verificaciones' | 'errores';
   allow: (permissions: ConsolePermissions) => boolean;
 }
 
@@ -26,7 +26,7 @@ export const NAV: NavItem[] = [
   { to: '/verificaciones', label: 'Verificaciones', group: 'Personas', icon: 'BadgeCheck', badge: 'verificaciones', allow: (p) => p.viewPeople },
   { to: '/tickets', label: 'Soporte y moderación', group: 'Comunicación', icon: 'LifeBuoy', allow: (p) => p.supportQueue },
   { to: '/notificaciones', label: 'Notificaciones', group: 'Comunicación', icon: 'Bell', allow: () => true },
-  { to: '/seguridad', label: 'Seguridad', group: 'Control', icon: 'Shield', badge: 'seguridad', allow: (p) => p.people },
+  { to: '/seguridad', label: 'Seguridad', group: 'Control', icon: 'Shield', allow: (p) => p.people },
   { to: '/informes', label: 'Reportes', group: 'Control', icon: 'BarChart3', allow: (p) => p.executive },
   { to: '/auditoria', label: 'Auditoría', group: 'Control', icon: 'ScrollText', allow: (p) => p.viewAudit },
   { to: '/ajustes', label: 'Configuración', group: 'Control', icon: 'Settings', allow: (p) => p.manageCatalog },
@@ -38,6 +38,6 @@ export const NAV: NavItem[] = [
   { to: '/catalogo', label: 'Catálogo', group: 'Control', icon: 'Tags', allow: (p) => p.manageCatalog },
   { to: '/equipo', label: 'Equipo y roles', group: 'Control', icon: 'Users', allow: (p) => p.people },
   { to: '/salud', label: 'Salud del servicio', group: 'Control', icon: 'Activity', allow: (p) => p.security },
-  { to: '/errores', label: 'Errores de la app', group: 'Control', icon: 'Bug', allow: (p) => p.viewErrors },
+  { to: '/errores', label: 'Errores de la app', group: 'Control', icon: 'Bug', badge: 'errores', allow: (p) => p.viewErrors },
   { to: '/sistema-diseno', label: 'Sistema de diseño', group: 'General', icon: 'Tags', allow: () => true },
 ];

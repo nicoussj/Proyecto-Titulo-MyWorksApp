@@ -206,10 +206,11 @@ function ShellFrame({ children }: { children: ReactNode }) {
     },
   });
 
-  const badgeDe = (tipo?: 'disputas' | 'verificaciones' | 'seguridad') => {
+  const badgeDe = (tipo?: 'disputas' | 'verificaciones' | 'errores') => {
     if (tipo === 'disputas') return colas.data?.disputas_abiertas ?? 0;
     if (tipo === 'verificaciones') return colas.data?.verificaciones_en_revision ?? 0;
-    if (tipo === 'seguridad') return colas.data?.errores_nuevos ?? 0;
+    // Los errores nuevos de la app van en «Errores de la app», no en «Seguridad».
+    if (tipo === 'errores') return colas.data?.errores_nuevos ?? 0;
     return 0;
   };
 
