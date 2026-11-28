@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:myworksapp/core/services/evidence_storage_path.dart';
 import 'package:myworksapp/features/jobs/presentation/pages/evidence_shutter_camera_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myworksapp/features/jobs/presentation/pages/job_photos_page.dart';
@@ -178,6 +179,7 @@ void main() {
     final tresgp = File('${dir.path}/clip.3gp')
       ..writeAsBytesSync(List<int>.filled(4096, 3));
     addTearDown(() => fakePickerVideoPath = null);
+    var fin = false;
     await smokeWidget(
       t,
       () => const JobPhotosPage(jobId: _job),
@@ -215,7 +217,18 @@ void main() {
               .where((r) => r.method == 'POST'),
           isEmpty,
         );
-        expect(find.textContaining('Solo se aceptan'), findsWidgets);
+        expect(
+          b.calls('/rest/v1/fotos_trabajo').where((r) => r.method == 'POST'),
+          isEmpty,
+        );
+        // El .3gp se declara video/3gpp y validate lo rechaza con aviso.
+        expect(
+          EvidenceStoragePath.validate(
+            mime: EvidenceStoragePath.videoMimeForPath(tresgp.path),
+            byteLength: 4096,
+          ),
+          contains('Solo se aceptan'),
+        );
 
         b.requests.clear();
         fakePickerVideoPath = null;
@@ -230,8 +243,12 @@ void main() {
             as Map<String, dynamic>;
         expect(filaFoto['tipo_medio'], 'foto');
         expect(filaFoto['origen_captura'], 'galeria');
+        fin = true;
       },
     );
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
   });
 
   // Regresión B4: el botón Eliminar del visor abre la confirmación y, al

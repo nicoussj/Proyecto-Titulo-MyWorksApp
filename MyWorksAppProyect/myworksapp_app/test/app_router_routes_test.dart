@@ -88,6 +88,7 @@ void main() {
   // arranque aunque ya se hubiera visto (por ejemplo tras cerrar sesión).
   testWidgets('sin sesión y onboarding visto: va a bienvenida', (tester) async {
     fakePrefs = {'onboarding_completed': true};
+    var fin = false;
     await smokeWidget(
       tester,
       () => const SizedBox(),
@@ -102,8 +103,12 @@ void main() {
         }
         expect(find.text('Bienvenido a My Works App'), findsNothing);
         expect(find.text('Comenzar Ahora'), findsOneWidget);
+        fin = true;
       },
     );
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
   });
 
   for (final onboarded in [true, false]) {
