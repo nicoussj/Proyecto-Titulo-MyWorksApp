@@ -647,6 +647,9 @@ export function App() {
     if (!profile || restoredJob.current) return;
     restoredJob.current = true;
     if (parseCheckoutReturn(window.location.search).kind !== 'none') return;
+    // Solo se retoma el pedido guardado en una URL de seguimiento sin id; en «/» u otra página manda la URL
+    // y /pedido/<id> lo abre el efecto de la ruta.
+    if (viewFromPath(location.pathname) !== 'tracking' || recordIdFromPath(location.pathname, 'pedido')) return;
     const jobId = sessionStorage.getItem('mwa-active-job');
     // oxlint-disable-next-line react/set-state-in-effect -- reinicio intencional del estado al cambiar la entrada del efecto
     if (jobId) void openJobTracking(jobId);

@@ -188,8 +188,15 @@ export async function updateAccountPassword(
   if (error) throw new AuthError(translateAuthError(error.message));
 }
 
-export async function signOut(supabase: AppSupabase): Promise<void> {
-  await supabase.auth.signOut();
+/**
+ * `global` cierra la sesión en todos los dispositivos; `local` solo en este navegador.
+ * La web usa `local` para no cerrar la sesión de la misma cuenta en la app móvil.
+ */
+export async function signOut(
+  supabase: AppSupabase,
+  scope: 'global' | 'local' = 'global',
+): Promise<void> {
+  await supabase.auth.signOut({ scope });
 }
 
 export async function getSessionProfile(supabase: AppSupabase): Promise<Profile | null> {

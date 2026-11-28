@@ -36,6 +36,21 @@ describe('arranque de la consola', () => {
     window.dispatchEvent(new Event('load'));
     expect(register).toHaveBeenCalledWith('/sw.js');
   });
+  it('R1: dentro de Tauri no registra el service worker y borra los que hubiera', async () => {
+    document.body.innerHTML = '<div id="root"></div>';
+    const register = vi.fn();
+    const unregister = vi.fn(async () => true);
+    const getRegistrations = vi.fn(async () => [{ unregister }]);
+    vi.stubGlobal('navigator', { ...navigator, serviceWorker: { register, getRegistrations } });
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    vi.stubEnv('PROD', true);
+    const mod = await import('../../src/main.tsx');
+    expect(mod.esEscritorioTauri()).toBe(true);
+    expect(mod.esEscritorioTauri({} as Window)).toBe(false);
+    window.dispatchEvent(new Event('load'));
+    await vi.waitFor(() => expect(unregister).toHaveBeenCalled());
+    expect(register).not.toHaveBeenCalled();
+  });
 
 });
 

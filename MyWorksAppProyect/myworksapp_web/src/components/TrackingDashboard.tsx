@@ -12,6 +12,7 @@ import { BrandLogo } from './BrandLogo';
 import { profileLabel } from '../profileLabel';
 import { DarkSelect } from './DarkSelect';
 import { JobLocationMap } from './JobLocationMap';
+import { fallbackToInitials } from './photoFallback';
 
 interface TrackingDashboardProps {
   workerName: string;
@@ -248,6 +249,7 @@ export function TrackingDashboard({
             <div className="tracking-worker-row">
               <img
                 src={workerPhoto}
+                onError={fallbackToInitials(workerName)}
                 alt={`Foto de ${workerName}`}
                 className="tracking-worker-photo"
                 width={52}

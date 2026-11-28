@@ -121,6 +121,18 @@ export interface Analitica {
   atencion: Atencion[];
 }
 
+/** Deja solo los indicadores, gráficos y desgloses cuyo id está en `incluir` (sin lista, deja todo). */
+export function filtrarBanda(analitica: Analitica, incluir?: readonly string[]): Analitica {
+  if (!incluir) return analitica;
+  const ok = new Set(incluir);
+  return {
+    ...analitica,
+    kpis: analitica.kpis.filter((kpi) => ok.has(kpi.id)),
+    series: analitica.series.filter((serie) => ok.has(serie.id)),
+    desgloses: analitica.desgloses.filter((desglose) => ok.has(desglose.id)),
+  };
+}
+
 export function rango(dias: number, ahora = new Date()): { desde: string; hasta: string; anteriorDesde: string; anteriorHasta: string } {
   const seguro = [1, 7, 30, 90].includes(dias) ? dias : 7;
   const hasta = ahora;

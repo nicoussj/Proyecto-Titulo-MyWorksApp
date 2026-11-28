@@ -564,11 +564,21 @@ describe('App: seguimiento', () => {
     await waitFor(() => expect(h.path.current).toBe('/'));
   });
 
-  it('pedido no encontrado, error al abrir y restauración desde la sesión', async () => {
+  it('F2: con un pedido guardado, entrar a «/» muestra el inicio y no vuelve al pedido', async () => {
+    sessionStorage.setItem('mwa-active-job', 'j9');
+    h.auth.current.profile = profile;
+    mount('/');
+    await waitFor(() => expect(h.reg.LandingHome).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sh.fetchJobTrackingSnapshot).not.toHaveBeenCalledWith(expect.anything(), 'j9');
+    expect(h.path.current).toBe('/');
+  });
+
+  it('pedido no encontrado por URL y error al abrir', async () => {
     sessionStorage.setItem('mwa-active-job', 'j9');
     sh.fetchJobTrackingSnapshot.mockResolvedValueOnce(null);
     h.auth.current.profile = profile;
-    mount('/');
+    mount('/pedido/j9');
     await waitFor(() => expect(h.reg.LandingHome?.checkoutNotice).toBe('No encontramos ese pedido.'));
     sh.fetchJobTrackingSnapshot.mockRejectedValueOnce(new Error('x'));
     await call('LandingHome', 'onOpenOrder', 'j2');

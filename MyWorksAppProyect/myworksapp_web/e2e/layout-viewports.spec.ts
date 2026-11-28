@@ -273,7 +273,7 @@ async function mockSignedInTracking(
 
 async function expectChatAboveMap(page: import('@playwright/test').Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
-  await page.goto('/');
+  await page.goto(`/pedido/${trackingJobId}`);
   await expect(page.getByRole('heading', { name: 'Fuga en la llave' })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir chat' }).click();
   const chat = page.locator('.chat-widget');
@@ -371,7 +371,7 @@ test('con el trabajo cerrado se puede volver al inicio desde el seguimiento', as
     estado_pago: 'liberado',
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto(`/pedido/${trackingJobId}`);
   await expect(page.getByRole('heading', { name: 'Fuga en la llave' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Inicio', exact: true })).toBeVisible();
   await expect(
@@ -387,7 +387,7 @@ test('en móvil el inicio del seguimiento cerrado sigue visible', async ({ page 
     estado_pago: 'liberado',
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto(`/pedido/${trackingJobId}`);
   await expect(page.getByRole('button', { name: 'Inicio', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio', exact: true }).click();
   await expect(page.getByRole('button', { name: /buscar servicio/i })).toBeVisible();

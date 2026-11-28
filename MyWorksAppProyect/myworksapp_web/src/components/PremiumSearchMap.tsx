@@ -8,6 +8,7 @@ import {
 } from '@myworksapp/shared';
 import type { SearchWorker } from './SearchResultsView';
 import { addFastBasemap, fastMapOptions, isCoarseMap } from '../map/basemap';
+import { fallbackToInitials } from './photoFallback';
 
 /** Vista inicial si ningún profesional tiene coordenada propia (demo Puerto Montt). */
 const DEMO_CENTER: [number, number] = [-41.4717, -72.9366];
@@ -339,6 +340,7 @@ export function PremiumSearchMap({
           >
             <img
               src={selected.photoUrl}
+              onError={fallbackToInitials(selected.name, selected.id)}
               alt=""
               width={44}
               height={44}
