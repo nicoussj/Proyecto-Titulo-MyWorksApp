@@ -20,6 +20,32 @@ class EvidenceStoragePath {
     'video/webm': 'webm',
   };
 
+  /// Tipo MIME de un video elegido de la galería según su extensión.
+  ///
+  /// Android no informa el MIME en el XFile de image_picker ni de camera, así
+  /// que manda la extensión. Antes todo video se declaraba `video/mp4`, aunque
+  /// fuera .mov, .3gp o .mkv; ahora los no soportados se rechazan en
+  /// [validate] con su MIME real. Sin extensión conocida se asume MP4.
+  static String videoMimeForPath(String path) {
+    final lower = path.toLowerCase();
+    final dot = lower.lastIndexOf('.');
+    final ext = dot < 0 ? '' : lower.substring(dot + 1);
+    const known = {
+      'mp4': 'video/mp4',
+      'm4v': 'video/mp4',
+      'mov': 'video/quicktime',
+      'qt': 'video/quicktime',
+      'webm': 'video/webm',
+      '3gp': 'video/3gpp',
+      '3g2': 'video/3gpp2',
+      'mkv': 'video/x-matroska',
+      'avi': 'video/x-msvideo',
+      'wmv': 'video/x-ms-wmv',
+      'flv': 'video/x-flv',
+    };
+    return known[ext] ?? 'video/mp4';
+  }
+
   static String? mediaForMime(String mime) {
     final normalized = mime.toLowerCase().split(';').first.trim();
     if (_imageExt.containsKey(normalized)) return 'foto';

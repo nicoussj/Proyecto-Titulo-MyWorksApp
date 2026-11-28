@@ -16,6 +16,9 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 /// Si es false, el selector de imágenes simula que el usuario canceló.
 bool fakePickerReturnsImage = true;
 
+/// Ruta que devuelve "Elegir video de galería" (null: la foto de siempre).
+String? fakePickerVideoPath;
+
 /// Si es true, la compresión simula fallar devolviendo null.
 bool fakeCompressReturnsNull = false;
 
@@ -80,7 +83,9 @@ class _FakePicker extends ImagePickerPlatform {
     CameraDevice preferredCameraDevice = CameraDevice.rear,
     Duration? maxDuration,
   }) async =>
-      _f;
+      fakePickerReturnsImage && fakePickerVideoPath != null
+          ? XFile(fakePickerVideoPath!)
+          : _f;
 
   @override
   Future<List<XFile>> getMultiImageWithOptions({

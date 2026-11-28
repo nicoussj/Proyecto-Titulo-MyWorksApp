@@ -80,6 +80,7 @@ class EvidenceUploader {
     required Uint8List bytes,
     required String mime,
     Uint8List? imageWebp,
+    String? origenCaptura,
     void Function(EvidenceUploadProgress progress)? onProgress,
   }) async {
     final problem = EvidenceStoragePath.validate(
@@ -121,6 +122,7 @@ class EvidenceUploader {
       if (imageWebp != null && imageWebp.isNotEmpty) {
         row['imagen_webp'] = encodeByteaHex(imageWebp);
       }
+      if (origenCaptura != null) row['origen_captura'] = origenCaptura;
       await _gateway.insertRow(row);
     } catch (_) {
       try {
@@ -140,6 +142,7 @@ class EvidenceUploader {
     required String filePath,
     required int byteLength,
     required String mime,
+    String? origenCaptura,
     void Function(EvidenceUploadProgress progress)? onProgress,
   }) async {
     final problem = EvidenceStoragePath.validate(
@@ -172,6 +175,7 @@ class EvidenceUploader {
         'ruta_foto': path,
         'tipo_medio': media,
         'creado_en': DateTime.now().toUtc().toIso8601String(),
+        if (origenCaptura != null) 'origen_captura': origenCaptura,
       });
     } catch (_) {
       try {
