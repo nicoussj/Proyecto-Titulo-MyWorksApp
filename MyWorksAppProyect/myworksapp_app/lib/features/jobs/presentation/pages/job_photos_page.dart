@@ -119,6 +119,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             filePath: file.path,
             byteLength: length,
             mime: mime,
+            origenCaptura: 'galeria',
             onProgress: (progress) {
               if (!mounted) return;
               setState(() => _uploadFraction = progress.fraction);
@@ -134,6 +135,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             bytes: webp,
             mime: 'image/webp',
             imageWebp: webp,
+            origenCaptura: 'galeria',
             onProgress: (progress) {
               if (!mounted) return;
               setState(() => _uploadFraction = progress.fraction);
@@ -531,7 +533,8 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     final fromPicker = file.mimeType;
     if (fromPicker != null && fromPicker.isNotEmpty) return fromPicker;
     final lower = file.path.toLowerCase();
-    if (video || lower.endsWith('.mp4')) return 'video/mp4';
+    if (video) return EvidenceStoragePath.videoMimeForPath(file.path);
+    if (lower.endsWith('.mp4')) return 'video/mp4';
     if (lower.endsWith('.mov')) return 'video/quicktime';
     if (lower.endsWith('.webm')) return 'video/webm';
     if (lower.endsWith('.png')) return 'image/png';
@@ -746,7 +749,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
                           icon: Icons.photo_library,
                           title: 'Sin evidencia',
                           message:
-                              'Toma la foto con la cámara de la app para que quede verificada. La galería y el video quedan como no verificados.',
+                              'Toma la foto o el video con la cámara de la app para que quede verificado. La galería queda como no verificada.',
                         )
                       : GridView.builder(
                           padding: const EdgeInsets.all(AppSpacing.lg),

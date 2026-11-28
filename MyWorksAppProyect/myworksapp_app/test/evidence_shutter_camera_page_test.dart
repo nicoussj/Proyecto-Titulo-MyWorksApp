@@ -47,6 +47,12 @@ class _FakeCamera extends CameraPlatform with MockPlatformInterfaceMixin {
   bool failStart = false;
   bool failStop = false;
   int disposed = 0;
+  int stopped = 0;
+  int pictures = 0;
+
+  /// Si no es null, startVideoCapturing espera a que se complete (como un
+  /// teléfono lento que tarda en arrancar la grabación).
+  Completer<void>? holdStart;
   Completer<void>? holdInit;
   String? createdWith;
   final _init = StreamController<CameraInitializedEvent>.broadcast();
@@ -98,17 +104,20 @@ class _FakeCamera extends CameraPlatform with MockPlatformInterfaceMixin {
   @override
   Future<XFile> takePicture(int cameraId) async {
     if (failPicture) throw CameraException('foto', 'falló');
+    pictures++;
     return XFile('/tmp/evidencia.jpg');
   }
 
   @override
   Future<void> startVideoCapturing(VideoCaptureOptions options) async {
+    if (holdStart != null) await holdStart!.future;
     if (failStart) throw CameraException('video', 'falló');
   }
 
   @override
   Future<XFile> stopVideoRecording(int cameraId) async {
     if (failStop) throw CameraException('stop', 'falló');
+    stopped++;
     return XFile('/tmp/evidencia.mp4');
   }
 
@@ -251,18 +260,66 @@ void main() {
     expect(results.single, isNull);
   });
 
-  testWidgets('video demasiado corto se descarta con aviso', (tester) async {
-    await _open(tester);
+  testWidgets('presión corta (menos de 1 s) termina en foto', (tester) async {
+    final results = await _open(tester);
     final gesture = await _hold(tester);
     expect(find.text('Suelta para detener (máx. 30 s)'), findsOneWidget);
     expect(find.text('REC'), findsOneWidget);
     expect(find.text('00:00'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 250));
     await gesture.up();
+    await tester.pumpAndSettle();
+    expect(camera.stopped, 1);
+    expect(camera.pictures, 1);
+    expect(results.single!.isVideo, isFalse);
+    expect(results.single!.file.path, '/tmp/evidencia.jpg');
+  });
+
+  // B1: en el teléfono, soltar antes de que la grabación arrancara la dejaba
+  // grabando sola 30 s y guardaba un video en vez de una foto.
+  testWidgets('soltar antes de que arranque la grabación no la deja sola',
+      (tester) async {
+    camera.holdStart = Completer<void>();
+    final results = await _open(tester);
+    final gesture = await _hold(tester);
+    await gesture.up();
+    await tester.pump();
+    camera.holdStart!.complete();
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('El video es demasiado corto'), findsOneWidget);
-    expect(find.text('Toca para foto · mantén para video'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('REC'), findsNothing);
+    expect(camera.stopped, 1);
+    expect(results.single!.isVideo, isFalse);
+  });
+
+  testWidgets('cerrar mientras graba cancela sin devolver nada',
+      (tester) async {
+    final results = await _open(tester);
+    final gesture = await _hold(tester);
+    expect(find.text('REC'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(camera.stopped, 1);
+    expect(results.single, isNull);
+    await gesture.up();
+    await tester.pump();
+  });
+
+  testWidgets('atrás mientras arranca la grabación la cancela', (tester) async {
+    camera.holdStart = Completer<void>();
+    final results = await _open(tester);
+    final gesture = await _hold(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    camera.holdStart!.complete();
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(camera.stopped, 1);
+    expect(results.single, isNull);
+    await gesture.up();
+    await tester.pump();
   });
 
   testWidgets('video de más de un segundo se devuelve con su duración',

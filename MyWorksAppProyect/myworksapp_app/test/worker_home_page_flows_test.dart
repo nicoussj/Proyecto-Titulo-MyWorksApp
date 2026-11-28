@@ -1,9 +1,12 @@
 // WorkerHomePage: disponibilidad (activar, desactivar, bloqueada por trabajo
 // activo), pestañas con trabajos reales y vacíos, abrir un trabajo, accesos de
 // la barra superior, reanudar la app y error de carga del panel.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myworksapp/features/worker/presentation/pages/worker_home_page.dart';
+import 'package:myworksapp/features/worker/presentation/widgets/worker_stats_row.dart';
 
 import 'support/fake_supabase.dart';
 import 'support/model_samples.dart';
@@ -160,6 +163,43 @@ void main() {
       await _tap(t, find.text('Error al cargar. Toca para reintentar.'));
       await _pasos(t, 3);
     });
+  });
+
+  // B3: tras perder la red, una recarga colgada ocultaba los contadores, las
+  // ganancias y los accesos hasta reiniciar la app.
+  testWidgets('recarga colgada: el panel sigue visible y luego avisa',
+      (t) async {
+    var fin = false;
+    await smokeWidget(t, () => const WorkerHomePage(),
+        interact: false, role: 'trabajador', setup: (b) {
+      _ficha(b);
+      b.seed('trabajos', [_trabajo('j7', 'en_curso')]);
+    }, script: (t) async {
+      await _pasos(t, 6);
+      await _tap(t, find.text('Omitir'));
+      expect(find.byType(WorkerStatsRow), findsOneWidget);
+      final colgada = Completer<void>();
+      FakeBackend.instance.hangs['notificaciones'] = colgada;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _pasos(t, 3);
+      // Recargando: las secciones no desaparecen.
+      expect(find.byType(LinearProgressIndicator), findsWidgets);
+      expect(find.byType(WorkerStatsRow), findsOneWidget);
+      expect(find.text('Mi agenda'), findsOneWidget);
+      // A los 15 s la petición colgada se corta y ofrece reintentar.
+      await t.pump(const Duration(seconds: 16));
+      await _pasos(t, 2);
+      expect(
+          find.text('Error al cargar. Toca para reintentar.'), findsOneWidget);
+      expect(find.byType(WorkerStatsRow), findsOneWidget);
+      FakeBackend.instance.hangs.clear();
+      colgada.complete();
+      await _pasos(t, 3);
+      fin = true;
+    });
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
   });
 
   testWidgets('sin usuario', (t) async {
