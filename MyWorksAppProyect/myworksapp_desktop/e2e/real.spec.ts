@@ -20,7 +20,6 @@ const SECCIONES = [
   ['/informes', 'reportes'],
   ['/auditoria', 'auditoria'],
   ['/ajustes', 'configuracion'],
-  ['/sistema-diseno', 'sistema-diseno'],
 ] as const;
 
 test.use({ video: 'off', viewport: { width: 1440, height: 900 } });

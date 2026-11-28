@@ -151,7 +151,7 @@ describe('panel de seguridad', () => {
     montar(<SeguridadPage />);
     await screen.findByText(/No hay tablas con RLS/);
     pestana('Actividad');
-    expect(screen.getByText('Sin eventos de Auth en las últimas 24 horas.')).toBeTruthy();
+    expect(screen.getByText('Sin intentos de acceso en las últimas 24 horas.')).toBeTruthy();
     expect(screen.getByText('Nadie supera el umbral de reportes.')).toBeTruthy();
     expect(screen.getByText('No hay incidentes en el historial.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Identificador de la persona'), { target: { value: '33333333-3333' } });

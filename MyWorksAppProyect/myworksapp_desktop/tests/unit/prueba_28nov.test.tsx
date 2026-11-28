@@ -11,8 +11,8 @@ const SOPORTE = {
   seccion: 'soporte', fuente: 'sql', sin_movimiento: false, nota: null, atencion: [],
   kpis: [item('abiertos', 'Tickets sin cerrar', 2), item('resueltos', 'Tickets resueltos', 1), item('reportes', 'Reportes por ver', 4), item('primera', 'Primera respuesta', 3)],
   series: [
-    { id: 'tickets', titulo: 'Tickets por estado', tipo: 'barra', ayuda: '', puntos: [] },
-    { id: 'reportes', titulo: 'Reportes por estado', tipo: 'barra', ayuda: '', puntos: [] },
+    { id: 'tickets', titulo: 'Tickets por estado', tipo: 'barra', ayuda: '', puntos: [{ x: 'abierto', valores: [{ nombre: 'Tickets', valor: 2 }] }] },
+    { id: 'reportes', titulo: 'Reportes por estado', tipo: 'barra', ayuda: '', puntos: [{ x: 'pendiente', valores: [{ nombre: 'Reportes', valor: 4 }] }] },
   ],
   desgloses: [{ id: 'moderacion', titulo: 'Cola de moderación', filas: [] }],
 };
@@ -54,8 +54,8 @@ async function abrir(ruta: string) {
 describe('F11: texto del pie de Inicio', () => {
   it('no dice que el resumen no cuenta «completados»', async () => {
     await abrir('/resumen');
-    const texto = await screen.findByText(/Estas colas no incluyen «completados»/);
-    expect(texto.textContent).toMatch(/«Pedidos completados» cuenta los pedidos creados en el período/);
+    await screen.findByRole('heading', { name: 'Inicio' });
+    expect(screen.queryByText(/Estas colas no incluyen «completados»/)).toBeNull();
     expect(screen.queryByText(/este resumen no cuenta «completados»/)).toBeNull();
   });
 });

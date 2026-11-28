@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { usePeriodo } from '../shell/periodo';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { edgeFunctionErrorMessage, passwordPolicyMessage } from '@myworksapp/shared';
@@ -66,56 +67,27 @@ async function reverify(code: string): Promise<boolean> {
 export function ResumenPage() {
   const { profile } = useAuth();
   const permissions = consolePermissions(profile?.role ?? '');
-  const [days, setDays] = useState(7);
+  const { dias } = usePeriodo();
   const query = useQuery({
-    queryKey: ['resumen', days],
+    queryKey: ['resumen', dias],
     queryFn: async () => {
       const hasta = new Date();
-      const desde = new Date(hasta.getTime() - days * 86_400_000);
-      const prevHasta = new Date(desde.getTime());
-      const prevDesde = new Date(prevHasta.getTime() - days * 86_400_000);
+      const desde = new Date(hasta.getTime() - dias * 86_400_000);
       const current = await supabase.rpc('consola_resumen_periodo', {
         p_desde: desde.toISOString(),
         p_hasta: hasta.toISOString(),
       });
       if (current.error) throw current.error;
-      const previous = await supabase.rpc('consola_resumen_periodo', {
-        p_desde: prevDesde.toISOString(),
-        p_hasta: prevHasta.toISOString(),
-      });
-      return { current: current.data, previous: previous.data };
+      return current.data;
     },
   });
-  const data = asRecord(query.data?.current);
-  const prev = asRecord(asRecord(query.data?.previous).financiero);
-  const financiero = asRecord(data.financiero);
-  const colas = asRecord(data.colas);
+  const colas = asRecord(asRecord(query.data).colas);
   return (
     <section className="stack">
-      <div className="spread">
-        <div>
-          <h1>Inicio</h1>
-          <p className="muted">Zona America/Santiago. {days === 1 ? 'Últimas 24 horas' : `Últimos ${days} días`}.</p>
-        </div>
-        <div className="row">
-          {[1, 7, 30, 90].map((value) => (
-            <Button key={value} variant={days === value ? 'primary' : 'secondary'} onClick={() => setDays(value)}>
-              {value === 1 ? '24 h' : `${value} días`}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <h1>Inicio</h1>
       <Banda seccion="inicio" />
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? <ErrorState message="No se pudo cargar el resumen." onRetry={() => void query.refetch()} /> : null}
-      {permissions.executive && financiero.gmv_clp != null ? (
-        <div className="kpi-grid">
-          <Kpi label="GMV" value={formatClp(num(financiero.gmv_clp))} delta={delta(num(financiero.gmv_clp), num(prev.gmv_clp))} />
-          <Kpi label="Comisión" value={formatClp(num(financiero.comision_clp))} delta={delta(num(financiero.comision_clp), num(prev.comision_clp))} />
-          <Kpi label="Ticket promedio" value={formatClp(num(financiero.ticket_promedio_clp))} delta="Según los pagos del período" />
-          <Kpi label="CSAT" value={financiero.csat == null ? 'Sin reseñas en el período' : String(Number(financiero.csat).toFixed(2))} delta={`${num(financiero.n_resenas)} reseñas`} />
-        </div>
-      ) : null}
       {!permissions.executive ? <p className="muted">Tu rol ve las colas, no los indicadores de dinero.</p> : null}
       <div className="queue-grid">
         <Queue to="/disputas" label="Disputas abiertas" value={colas.disputas_abiertas} />
@@ -125,18 +97,7 @@ export function ResumenPage() {
         <Queue to="/tickets" label="Tickets sin resolver" value={colas.tickets_abiertos} />
         {permissions.viewErrors ? <Queue to="/errores" label="Errores nuevos" value={colas.errores_nuevos} /> : null}
       </div>
-      <p className="muted">Estas colas no incluyen «completados». La tarjeta «Pedidos completados» cuenta los pedidos creados en el período que hoy están completados, porque la base no guarda la fecha de término.</p>
     </section>
-  );
-}
-
-function Kpi({ label, value, delta }: { label: string; value: string; delta: string }) {
-  return (
-    <article className="card kpi">
-      <span className="muted">{label}</span>
-      <strong className="nums">{value}</strong>
-      <span className="muted">{delta}</span>
-    </article>
   );
 }
 
@@ -144,7 +105,7 @@ function Queue({ to, label, value }: { to: string; label: string; value: unknown
   return (
     <Link to={to} className="card queue-card">
       <span className="muted">{label}</span>
-      <strong className="nums">{value == null ? '—' : String(value)}</strong>
+      <strong className="nums">{value == null ? '0' : String(value)}</strong>
     </Link>
   );
 }
@@ -155,7 +116,6 @@ export function PedidosPage() {
   return (
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').viewOrders}>
       <h1>Pedidos</h1>
-      <p className="muted">Del resumen al detalle, sin salir de la lista.</p>
       <Banda seccion="pedidos" />
       <PagedTable
         queryKey={['pedidos']}
@@ -280,7 +240,7 @@ export function DisputasPage() {
   return (
     <Gate allow={permissions.supportQueue}>
       <h1>Disputas</h1>
-      <p className="muted">Bandeja de casos. La cola incluye abierta, en revisión y apelaciones. La sugerencia no mueve el dinero.</p>
+      <p className="muted">Casos abiertos, en revisión y apelaciones.</p>
       <Banda seccion="disputas" />
       {tab === 'abiertas' ? (
         <label className="field">
@@ -338,7 +298,7 @@ export function DisputasPage() {
       {decision ? (
         <ConfirmDialog
           title={decision.decision === 'liberar' ? 'Liberar el pago' : 'Devolver el pago'}
-          summary={`${decision.monto}. ${decision.decision === 'liberar' ? 'El profesional cobra la garantía.' : 'El dinero vuelve a la tarjeta del cliente.'} Esto llama a webpay-resolve-dispute en vivo.`}
+          summary={`${decision.monto}. ${decision.decision === 'liberar' ? 'El profesional cobra la garantía.' : 'El dinero vuelve a la tarjeta del cliente.'} Esta acción no se deshace.`}
           irreversible
           confirmPhrase={decision.decision === 'liberar' ? 'LIBERAR' : 'REEMBOLSAR'}
           requireTotp={!totpFresh()}
@@ -424,7 +384,6 @@ export function TicketsPage() {
     <Gate allow={permissions.supportQueue}>
       <h1>Soporte y moderación</h1>
       <Banda seccion="soporte" incluir={BANDA_SOPORTE} />
-      <p className="muted">Si la app todavía no abre tickets, la lista queda vacía. La respuesta queda en el hilo y en la bitácora.</p>
       <label className="field">
         <span>Estado</span>
         <select aria-label="Filtrar tickets por estado" value={estado} onChange={(event) => setEstado(event.target.value)}>
@@ -508,7 +467,7 @@ export function ReportesPage() {
     <Gate allow={permissions.viewPeople}>
       <h1>Reportes y abuso</h1>
       <Banda seccion="soporte" incluir={BANDA_REPORTES} />
-      <p className="muted">Si nadie ha reportado, la lista queda vacía. Descartar o sancionar no borra la fila.</p>
+      <p className="muted">Descartar o sancionar deja el registro en el historial.</p>
       <label className="field">
         <span>Estado</span>
         <select aria-label="Filtrar reportes por estado" value={estado} onChange={(event) => setEstado(event.target.value)}>
@@ -801,7 +760,7 @@ function FichaProfesional({ id, canAct, onClose }: { id: string; canAct: boolean
           <p>{query.data.worker.profesion}</p>
           <Badge value={query.data.worker.estado_verificacion} />
           <p>{query.data.worker.descripcion || 'Sin descripción.'}</p>
-          <p>Nota de la fuente de verdad: {stat ? `${stat.calificacion} · ${stat.trabajos_completados} trabajos` : 'Sin estadísticas.'}</p>
+          <p>Calificación: {stat ? `${stat.calificacion} · ${stat.trabajos_completados} trabajos` : 'Sin estadísticas.'}</p>
           {query.data.notesDenied ? <p className="muted">No se pudo leer la nota de verificación.</p> : <p>{visibleNote || 'Sin nota de verificación.'}</p>}
           {canAct ? (
             <Button variant="secondary" onClick={() => {
@@ -815,7 +774,7 @@ function FichaProfesional({ id, canAct, onClose }: { id: string; canAct: boolean
               });
             }}>Mostrar dato enmascarado</Button>
           ) : null}
-          {query.data.url ? <img className="doc-frame" alt="Documento enviado por el profesional" src={query.data.url} /> : <p className="muted">No hay documento en verificacion-profesional/{id}/documento.jpg.</p>}
+          {query.data.url ? <img className="doc-frame" alt="Documento enviado por el profesional" src={query.data.url} /> : <p className="muted">No hay un documento cargado.</p>}
           <ul className="timeline">
             {query.data.events.map((event) => (
               <li key={event.id}>{formatDateTime(event.creado_en)} · {statusLabel(event.estado)}</li>
@@ -869,7 +828,7 @@ export function PagosPage() {
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').viewMoney}>
       <h1>Pagos y comisiones</h1>
       <Banda seccion="pagos" />
-      <p className="muted">Montos de la vista cobros_profesional. Liberar llama a webpay-release y mueve dinero.</p>
+      <p className="muted">Liberar un pago transfiere el dinero al trabajador.</p>
       <PagedTable
         queryKey={['pagos']}
         empty="Aún no hay pagos con ese filtro."
@@ -907,7 +866,7 @@ export function PagosPage() {
       {pago ? (
         <ConfirmDialog
           title="Liberar pago"
-          summary="webpay-release marca el escrow como liberado cuando la transferencia ya se hizo fuera de la app. El cobro es en vivo."
+          summary="Confirma que el dinero ya se transfirió al trabajador. Esta acción no se deshace."
           irreversible
           confirmPhrase="LIBERAR"
           requireTotp={!totpFresh()}
@@ -973,7 +932,7 @@ export function LiquidacionesPage() {
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').viewMoney}>
       <h1>Liquidaciones</h1>
       <Banda seccion="pagos" />
-      <p className="muted">Khipu y Fintoc: no conectados. La liberación manual pide referencia y motivo.</p>
+      <p className="muted">Para liquidar un pago indica la referencia y el motivo.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? (
         <ErrorState message={describeLoadError(query.error, 'No hay pagos retenidos listos para liquidar.')} onRetry={() => void query.refetch()} />
@@ -994,7 +953,7 @@ export function LiquidacionesPage() {
       {pago ? (
         <ConfirmDialog
           title="Liquidar garantía"
-          summary={`${formatClp(pago.neto)} se marca liberado cuando confirmas que la transferencia ya se hizo fuera de la app. El cobro es en vivo.`}
+          summary={`${formatClp(pago.neto)} se marca como pagado cuando confirmas que la transferencia ya se hizo. Esta acción no se deshace.`}
           irreversible
           confirmPhrase="LIQUIDAR"
           requireTotp={!totpFresh()}
@@ -1051,7 +1010,7 @@ export function ReembolsosPage() {
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').viewMoney}>
       <h1>Reembolsos</h1>
       <Banda seccion="pagos" />
-      <p className="muted">Los pagos aún retenidos se devuelven con webpay-refund. El historial muestra los que ya volvieron a la tarjeta.</p>
+      <p className="muted">Puedes devolver un pago que todavía está retenido.</p>
       {admin ? (
         <PagedTable
           queryKey={['reembolsables']}
@@ -1101,7 +1060,7 @@ export function ReembolsosPage() {
       {pago ? (
         <ConfirmDialog
           title={pago.via === 'refund' ? 'Devolver el pago' : 'Devolver por cancelación'}
-          summary={pago.via === 'refund' ? 'webpay-refund devuelve el dinero a la tarjeta. El reembolso es en vivo.' : 'webpay-refund-cancellation devuelve la garantía del trabajo. El reembolso es en vivo.'}
+          summary={pago.via === 'refund' ? 'El dinero vuelve a la tarjeta del cliente. Esta acción no se deshace.' : 'Se devuelve la garantía del trabajo. Esta acción no se deshace.'}
           irreversible
           confirmPhrase="REEMBOLSAR"
           requireTotp={!totpFresh()}
@@ -1159,13 +1118,13 @@ export function ConciliacionPage() {
       <h1>Conciliación Transbank</h1>
       <Banda seccion="pagos" />
       <p>Entorno de pagos: integración. Consultar el estado no cobra ni libera.</p>
-      <p className="muted">El reporte diario lo arma el cron mwa_webpay_reconcile. Su última ejecución está en Salud.</p>
+      <p className="muted">El reporte se genera todos los días. La última ejecución aparece en Salud del servicio.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? (
         <ErrorState message={describeLoadError(query.error, 'No hay una ejecución reciente.')} onRetry={() => void query.refetch()} />
       ) : null}
       {!query.isLoading && !query.isError && jobs.length === 0 ? (
-        <EmptyState title="No hay una ejecución reciente del cron de conciliación." />
+        <EmptyState title="Aún no hay un reporte de conciliación." />
       ) : null}
       {jobs.map((row) => (
         <article key={String(row.jobname)} className="panel">
@@ -1251,7 +1210,6 @@ export function NotificacionesPage() {
     <section className="stack">
       <h1>Notificaciones</h1>
       <Banda seccion="notificaciones" />
-      <p className="muted">Los avisos masivos no se simulan: el envío push depende del secreto de la función send-push, que esta pantalla no dispara.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? (
         <ErrorState message={describeLoadError(query.error, 'Aún no tienes notificaciones.')} onRetry={() => void query.refetch()} />
@@ -1510,13 +1468,13 @@ export function AjustesPage() {
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').manageCatalog}>
       <h1>Configuración</h1>
       <Banda seccion="configuracion" />
-      <p className="muted">admin_requiere_aal2 y demo_modo se muestran y no se editan aquí.</p>
+      <p className="muted">Hay ajustes que solo se pueden ver.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? (
         <ErrorState message={describeLoadError(query.error, 'No se pudieron leer los ajustes.')} onRetry={() => void query.refetch()} />
       ) : null}
       {!query.isLoading && !query.isError && (query.data ?? []).length === 0 ? (
-        <EmptyState title="No hay ajustes para mostrar." detail="La tabla app_config no devolvió filas para esta sesión." />
+        <EmptyState title="No hay ajustes para mostrar." />
       ) : null}
       {(query.data ?? []).map((row) => {
         const locked = row.clave === 'admin_requiere_aal2' || row.clave === 'demo_modo' || row.clave.startsWith('defensa_');
@@ -1580,10 +1538,9 @@ export function SaludPage() {
     <Gate allow={consolePermissions(useAuth().profile?.role ?? '').security}>
       <h1>Salud del servicio</h1>
       <Banda seccion="seguridad" />
-      <p className="muted">El interruptor de pagos vive en los secretos de las Edge Functions. Esta pantalla no lo simula ni lo cambia.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? <ErrorState message="No se pudo leer el estado de los cron." onRetry={() => void query.refetch()} /> : null}
-      {body.disponible === false ? <EmptyState title="pg_cron no está visible" detail={String(body.nota ?? '')} /> : null}
+      {body.disponible === false ? <EmptyState title="No se pudo leer las tareas programadas." detail={String(body.nota ?? '')} /> : null}
       {jobs.map((job) => {
         const row = asRecord(job);
         return (
@@ -1775,11 +1732,6 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-function num(value: unknown): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
 /** La base frena la liberación si hay evidencia IA sin revisar; aquí se avisa antes. */
 async function retenidoPorEvidencia(pagoId: string): Promise<boolean> {
   const { data } = await supabase.from('pagos').select('id_trabajo').eq('id', pagoId).maybeSingle();
@@ -1794,8 +1746,3 @@ function vencePronto(value: string | null): boolean {
   return cuando - Date.now() < 24 * 60 * 60 * 1000;
 }
 
-function delta(current: number, previous: number): string {
-  if (!previous) return 'Sin comparación del período anterior';
-  const diff = current - previous;
-  return `${diff >= 0 ? '+' : ''}${formatClp(diff)} frente al período anterior`;
-}

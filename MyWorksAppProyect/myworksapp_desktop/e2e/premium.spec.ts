@@ -33,7 +33,7 @@ for (const tema of ['light', 'dark'] as const) {
     for (const [ruta, nombre] of SECCIONES) {
       await page.goto(ruta);
       await expect(page.locator('h1').first()).toBeVisible();
-      await expect(page.getByText('¿Qué mide esto?').first()).toBeVisible();
+      await expect(page.locator('.kpi-valor').first()).toBeVisible();
       await page.screenshot({ path: `${DIR}/${nombre}-${tema}.png`, fullPage: true });
       const axe = await new AxeBuilder({ page }).analyze();
       const criticos = axe.violations.filter((item) => item.impact === 'critical');
@@ -60,20 +60,11 @@ for (const tema of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Ver detalle' }).click();
     await expect(page.getByRole('heading', { name: 'Detalle de la reseña' })).toBeVisible();
     await page.getByRole('button', { name: 'Pedir sugerencia' }).click();
-    await expect(page.getByText('La función asistente-solicitud no está en este entorno.')).toBeVisible();
+    await expect(page.getByText('No hay una sugerencia automática. Revisa la reseña y decide.')).toBeVisible();
     await page.getByRole('button', { name: 'Marcar como sospechosa' }).click();
     await page.getByLabel('Motivo (mínimo 10 caracteres)').fill('Marca de prueba, no es una sanción');
     await page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.goto('/sistema-diseno?captura=local');
-    await expect(page.getByText(/10\.000 filas\. En pantalla hay/)).toBeVisible();
-    const pintadas = await page.locator('.virtual-row').count();
-    expect(pintadas).toBeLessThan(40);
-    await page.locator('.virtual-scroll').evaluate((node) => {
-      node.scrollTop = node.scrollHeight;
-    });
-    await expect(page.getByText('Fila 10000')).toBeVisible();
-    await page.screenshot({ path: `${DIR}/sistema-diseno-${tema}.png`, fullPage: false });
   });
 }

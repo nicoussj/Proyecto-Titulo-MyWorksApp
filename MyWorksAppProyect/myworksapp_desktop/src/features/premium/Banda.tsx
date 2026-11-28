@@ -10,7 +10,7 @@ import { muestraAnalitica } from './muestras';
 import { comoAnalitica, filtrarBanda, rango, variacion, type Analitica, type KpiAnalitico } from './modelo';
 
 function textoValor(kpi: KpiAnalitico): string {
-  if (kpi.valor == null) return 'Sin dato';
+  if (kpi.valor == null) return '';
   if (kpi.unidad === 'clp') return formatClp(kpi.valor);
   if (kpi.unidad === 'porcentaje') return `${kpi.valor.toLocaleString('es-CL')} %`;
   if (kpi.unidad === 'estrellas') return kpi.valor.toLocaleString('es-CL', { maximumFractionDigits: 2 });
@@ -18,11 +18,15 @@ function textoValor(kpi: KpiAnalitico): string {
   return kpi.valor.toLocaleString('es-CL');
 }
 
-function textoVariacion(actual: number | null, anterior: number | null): string {
+function textoVariacion(actual: number | null, anterior: number | null): string | null {
   const delta = variacion(actual, anterior);
-  if (delta == null) return 'Sin comparación';
+  if (delta == null) return null;
   const signo = delta > 0 ? '+' : '';
   return `${signo}${delta.toLocaleString('es-CL', { maximumFractionDigits: 1 })} % vs período anterior`;
+}
+
+function serieConDatos(serie: { puntos: Array<{ valores: Array<{ valor: number }> }> }): boolean {
+  return serie.puntos.some((punto) => punto.valores.some((valor) => valor.valor !== 0));
 }
 
 export function Banda({ seccion, incluir }: { seccion: string; incluir?: readonly string[] }) {
@@ -61,8 +65,8 @@ export function Banda({ seccion, incluir }: { seccion: string; incluir?: readonl
     return (
       <ErrorState
         message={falta
-          ? 'Falta la función consola_premium_kpis en esta base. La migración está en el repositorio y todavía no se aplica aquí.'
-          : 'No se pudo calcular los indicadores. Reintenta en un momento.'}
+          ? 'No se pudieron calcular los indicadores en este momento.'
+          : 'No se pudieron calcular los indicadores. Reintenta en un momento.'}
         onRetry={() => void query.refetch()}
       />
     );
@@ -72,44 +76,55 @@ export function Banda({ seccion, incluir }: { seccion: string; incluir?: readonl
   const anterior = query.data?.anterior;
   if (!completa) return null;
   const actual = filtrarBanda(completa, incluir);
+  const kpis = actual.kpis.filter((kpi) => kpi.valor != null);
+  const series = actual.series.filter(serieConDatos);
+  const desgloses = actual.desgloses.filter((desglose) => desglose.filas.length > 0);
   const previos = new Map((anterior?.kpis ?? []).map((kpi) => [kpi.id, kpi.valor]));
 
   return (
     <div className="stack">
       {actual.nota ? <p className="muted">{actual.nota}</p> : null}
       {actual.sin_movimiento ? (
-        <p className="empty">En este período no hay movimiento. Amplía el rango o revisa si la operación todavía no parte.</p>
+        <p className="empty">No hay movimiento en este período. Prueba un rango más amplio.</p>
       ) : null}
-      <div className="kpi-grid">
-        {actual.kpis.map((kpi) => (
-          <button
-            key={kpi.id}
-            type="button"
-            className={`card kpi${filtro === kpi.filtro && kpi.filtro ? ' is-active' : ''}`}
-            aria-pressed={filtro === kpi.filtro && Boolean(kpi.filtro)}
-            onClick={() => {
-              if (!kpi.filtro) return;
-              const next = new URLSearchParams(params);
-              next.set('filtro', kpi.filtro);
-              setParams(next);
-            }}
-          >
-            <span className="muted">{kpi.etiqueta}</span>
-            <strong className="kpi-valor">{textoValor(kpi)}</strong>
-            <span className={variacion(kpi.valor, previos.get(kpi.id) ?? null) != null && (variacion(kpi.valor, previos.get(kpi.id) ?? null) ?? 0) < 0 ? 'delta delta-down' : 'delta'}>
-              {textoVariacion(kpi.valor, previos.get(kpi.id) ?? null)}
-            </span>
-            <span className="muted kpi-ayuda" title={kpi.ayuda}>¿Qué mide esto? {kpi.ayuda}</span>
-          </button>
-        ))}
-      </div>
-      <div className="chart-grid">
-        {actual.series.slice(0, 3).map((serie) => <Grafico key={serie.id} serie={serie} />)}
-      </div>
-      {actual.desgloses.map((desglose) => (
+      {kpis.length > 0 ? (
+        <div className="kpi-grid">
+          {kpis.map((kpi) => {
+            const cambio = textoVariacion(kpi.valor, previos.get(kpi.id) ?? null);
+            return (
+              <button
+                key={kpi.id}
+                type="button"
+                className={`card kpi${filtro === kpi.filtro && kpi.filtro ? ' is-active' : ''}`}
+                aria-pressed={filtro === kpi.filtro && Boolean(kpi.filtro)}
+                onClick={() => {
+                  if (!kpi.filtro) return;
+                  const next = new URLSearchParams(params);
+                  next.set('filtro', kpi.filtro);
+                  setParams(next);
+                }}
+              >
+                <span className="muted">{kpi.etiqueta}</span>
+                <strong className="kpi-valor">{textoValor(kpi)}</strong>
+                {cambio ? (
+                  <span className={(variacion(kpi.valor, previos.get(kpi.id) ?? null) ?? 0) < 0 ? 'delta delta-down' : 'delta'}>
+                    {cambio}
+                  </span>
+                ) : null}
+                {kpi.ayuda ? <span className="muted kpi-ayuda">{kpi.ayuda}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {series.length > 0 ? (
+        <div className="chart-grid">
+          {series.slice(0, 3).map((serie) => <Grafico key={serie.id} serie={serie} />)}
+        </div>
+      ) : null}
+      {desgloses.map((desglose) => (
         <article key={desglose.id} className="card stack">
           <h3>{desglose.titulo}</h3>
-          {desglose.filas.length === 0 ? <p className="muted">Sin desglose en este período.</p> : null}
           <div className="row">
             {desglose.filas.map((fila) => (
               <button

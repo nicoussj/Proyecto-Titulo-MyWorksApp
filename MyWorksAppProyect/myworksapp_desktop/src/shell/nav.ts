@@ -40,5 +40,4 @@ export const NAV: NavItem[] = [
   { to: '/equipo', label: 'Equipo y roles', group: 'Control', icon: 'Users', allow: (p) => p.people },
   { to: '/salud', label: 'Salud del servicio', group: 'Control', icon: 'Activity', allow: (p) => p.security },
   { to: '/errores', label: 'Errores de la app', group: 'Control', icon: 'Bug', badge: 'errores', allow: (p) => p.viewErrors },
-  { to: '/sistema-diseno', label: 'Sistema de diseño', group: 'General', icon: 'Tags', allow: () => true },
 ];

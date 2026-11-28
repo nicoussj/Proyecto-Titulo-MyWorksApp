@@ -39,7 +39,7 @@ export function Grafico({ serie }: { serie: SerieAnalitica }) {
         <p className="muted">{serie.ayuda}</p>
       </header>
       {data.length === 0 ? (
-        <p className="muted">No hay puntos en este período. Prueba un rango más amplio.</p>
+        <p className="muted">No hay datos en este período.</p>
       ) : (
         <div className="chart-frame" role="img" aria-label={serie.titulo}>
           <ResponsiveContainer width="100%" height={240}>

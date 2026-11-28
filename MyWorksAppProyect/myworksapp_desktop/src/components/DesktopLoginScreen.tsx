@@ -21,7 +21,7 @@ export function DesktopLoginScreen() {
       <aside className="login-brand">
         <img src="/brand/mark.svg" alt="" width={40} height={40} />
         <h1>Consola MyWorksApp</h1>
-        <p>Operación del marketplace para administración, soporte y QA.</p>
+        <p>Administración de pedidos, pagos y soporte.</p>
       </aside>
       <section className="login-panel">
         <form
