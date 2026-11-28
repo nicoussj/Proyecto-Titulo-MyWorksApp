@@ -199,6 +199,7 @@ void main() {
         final b = FakeBackend.instance;
         fakePickerVideoPath = mov.path;
         await _elegir(t, 'Subir video de la galería');
+        await _step(t, 8);
         final subidas = b
             .calls('/storage/v1/object/evidencias/')
             .where((r) => r.method == 'POST')
@@ -243,6 +244,8 @@ void main() {
         b.requests.clear();
         fakePickerVideoPath = null;
         await _elegir(t, 'Subir imagen de la galería');
+        // Lectura de metadatos + dHash antes de subir: más vueltas de reloj.
+        await _step(t, 8);
         final foto = b
             .calls('/rest/v1/fotos_trabajo')
             .where((r) => r.method == 'POST')
@@ -374,6 +377,76 @@ void main() {
     });
   }
 
+  testWidgets('etiquetas: verificada, no verificada y sospechosa con motivo y retención',
+      (t) async {
+    var fin = false;
+    await smokeWidget(
+      t,
+      () => const JobPhotosPage(jobId: _job),
+      interact: false,
+      setup: (b) => b.tables['fotos_trabajo'] = [
+        {..._fotos()[0], 'confianza': 'confiable'},
+        {..._fotos()[1], 'confianza': 'no_verificada'},
+        {
+          ..._fotos()[2],
+          'confianza': 'sospechosa',
+          'motivos_confianza': ['marca_ia', 'sin_datos_de_camara'],
+          'ia_puntaje': 0.93,
+        },
+      ],
+      script: (t) async {
+        await _step(t, 4);
+        expect(find.text('Verificada'), findsOneWidget);
+        expect(find.text('No verificada'), findsOneWidget);
+        expect(find.text('Sospechosa'), findsOneWidget);
+        await t.tap(find.text('Sospechosa'), warnIfMissed: false);
+        await _step(t, 4);
+        expect(
+          find.text('• El archivo trae una marca de contenido generado por IA'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('93 %'), findsOneWidget);
+        expect(find.textContaining('queda retenido'), findsOneWidget);
+        fin = true;
+      },
+    );
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
+  });
+
+  testWidgets('galería: el servidor la marca sospechosa y se avisa la retención',
+      (t) async {
+    var fin = false;
+    await smokeWidget(
+      t,
+      () => const JobPhotosPage(jobId: _job),
+      interact: false,
+      setup: (b) {
+        b.tables['fotos_trabajo'] = [];
+        b.rpc('registrar_evidencia_galeria', {
+          'confianza': 'sospechosa',
+          'motivos': ['marca_ia'],
+          'retenido': true,
+        });
+      },
+      script: (t) async {
+        final b = FakeBackend.instance;
+        await _elegir(t, 'Subir imagen de la galería');
+        await _step(t, 8);
+        final llamadas = b.calls('/rest/v1/rpc/registrar_evidencia_galeria').toList();
+        expect(llamadas, hasLength(1));
+        final body = llamadas.single.json as Map<String, dynamic>;
+        expect(body['p_metadata'], isA<Map<String, dynamic>>());
+        expect(body['p_hash_original'], matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(b.calls('/functions/v1/detectar-ia-evidencia'), isNotEmpty);
+        expect(find.textContaining('quedó como sospechosa'), findsOneWidget);
+        expect(find.textContaining('El pago queda retenido'), findsOneWidget);
+        fin = true;
+      },
+    );
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
+  });
   testWidgets('solo lectura y carga con error', (t) async {
     await smokeWidget(
       t,

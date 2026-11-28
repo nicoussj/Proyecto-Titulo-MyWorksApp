@@ -14,6 +14,8 @@ import '../../../../core/database/supabase_db.dart';
 import '../../../../core/design_system/app_spacing.dart';
 import '../../../../core/services/evidence_dhash.dart';
 import '../../../../core/services/evidence_luma.dart';
+import '../../../../core/services/evidence_metadata.dart';
+import '../../../../core/services/evidence_trust.dart';
 import '../../../../core/services/evidence_storage_path.dart';
 import '../../../../core/services/evidence_uploader.dart';
 import '../../../../core/services/evidence_video_limits.dart';
@@ -111,8 +113,10 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
       _uploadError = null;
       _pendingRetry = _PendingEvidence(file, mime, fileId: fileId, persisted: persisted);
     });
+    _AnalisisGaleria? analisis;
     try {
       if (!persisted) {
+        if (origenGaleria) analisis = await _analizarGaleria(file, mime);
         if (mime.startsWith('video/')) {
           await _uploader.saveFile(
             jobId: widget.jobId,
@@ -128,8 +132,9 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             },
           );
         } else {
-          final raw = await file.readAsBytes();
+          final raw = analisis?.original ?? await file.readAsBytes();
           final webp = await encodeEvidenceWebp(raw);
+          analisis?.hashWebp = sha256Hex(webp);
           await _uploader.save(
             jobId: widget.jobId,
             userId: userId,
@@ -145,17 +150,25 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
           );
         }
       }
+      final resultado = analisis == null
+          ? null
+          : await _registrarGaleria(fileId, analisis, esVideo: mime.startsWith('video/'));
       if (!mounted) return;
       setState(() => _pendingRetry = null);
       await _loadPhotos();
       if (!mounted) return;
+      final sospechosa = resultado?.confianza == 'sospechosa';
       showAppSnackBar(
         context,
-        mensajeExito ??
-            (mime.startsWith('video/') ? 'Video agregado' : 'Foto agregada'),
-        type: mensajeExito == null
-            ? AppSnackBarType.success
-            : AppSnackBarType.warning,
+        sospechosa
+            ? _mensajeSospechosa(resultado!)
+            : mensajeExito ??
+                (mime.startsWith('video/') ? 'Video agregado' : 'Foto agregada'),
+        type: sospechosa
+            ? AppSnackBarType.error
+            : mensajeExito == null
+                ? AppSnackBarType.success
+                : AppSnackBarType.warning,
       );
     } catch (e) {
       if (!mounted) return;
@@ -167,6 +180,81 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     }
   }
 
+
+  /// Lee los metadatos del archivo original antes de convertirlo. Nunca lanza.
+  Future<_AnalisisGaleria?> _analizarGaleria(XFile file, String mime) async {
+    try {
+      final original = await file.readAsBytes();
+      final esVideo = mime.startsWith('video/');
+      return _AnalisisGaleria(
+        original: original,
+        metadata: analizarMetadatosEvidencia(original),
+        hashOriginal: sha256Hex(original),
+        luma: esVideo ? null : await _lumaOpcional(original),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// dHash opcional: si la imagen no se decodifica, igual se analizan los metadatos.
+  Future<Uint8List?> _lumaOpcional(Uint8List original) async {
+    try {
+      return await luma9x8(original);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// El servidor decide no verificada / sospechosa; luego el detector de IA
+  /// (Edge Function) revisa los píxeles. Si algo falla, la evidencia queda
+  /// guardada como no verificada.
+  Future<_ResultadoGaleria?> _registrarGaleria(
+    String fileId,
+    _AnalisisGaleria analisis, {
+    required bool esVideo,
+  }) async {
+    _ResultadoGaleria? out;
+    try {
+      final r = await supabase.rpc('registrar_evidencia_galeria', params: {
+        'p_id_foto': fileId,
+        'p_id_trabajo': widget.jobId,
+        'p_hash_original': analisis.hashOriginal,
+        'p_hash_sha256': esVideo ? analisis.hashOriginal : analisis.hashWebp,
+        'p_luma': analisis.luma == null ? null : encodeByteaHex(analisis.luma!),
+        'p_metadata': analisis.metadata.toJson(),
+      });
+      out = _ResultadoGaleria.fromRpc(r);
+    } catch (e) {
+      debugPrint('registrar_evidencia_galeria: $e');
+    }
+    if (esVideo) return out;
+    try {
+      final res = await supabase.functions
+          .invoke('detectar-ia-evidencia', body: {'id_foto': fileId})
+          .timeout(const Duration(seconds: 40));
+      final data = res.data;
+      if (data is Map && data['ia'] == true) {
+        out = _ResultadoGaleria(
+          confianza: 'sospechosa',
+          motivos: {...?out?.motivos, 'detector_ia'}.toList(),
+          retenido: data['retenido'] == true || (out?.retenido ?? false),
+        );
+      }
+    } catch (e) {
+      debugPrint('detectar-ia-evidencia: $e');
+    }
+    return out;
+  }
+
+  String _mensajeSospechosa(_ResultadoGaleria r) {
+    final motivo = r.motivos.isEmpty ? '' : ': ${evidenceReasonLabel(r.motivos.first)}';
+    final extra = r.motivos.length > 1 ? ' (y ${r.motivos.length - 1} más)' : '';
+    final pago = r.retenido
+        ? '. El pago queda retenido hasta que un administrador la revise.'
+        : '.';
+    return 'Se subió, pero quedó como sospechosa$motivo$extra$pago';
+  }
 
   /// GPS de la captura; `null` si no hay permiso, no hay señal o tarda mucho.
   /// La falta de GPS nunca bloquea la subida: la evidencia queda no verificada.
@@ -256,6 +344,11 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
           : 'La foto quedó guardada, pero no cuenta como evidencia verificada',
       type: AppSnackBarType.warning,
     );
+  }
+
+  List<String> _motivosRpc(Object? registro) {
+    final m = registro is Map ? registro['motivos'] : null;
+    return m is List ? m.map((e) => '$e').toList() : const [];
   }
 
   bool _esErrorFueraDeRadio(Object error) {
@@ -580,7 +673,9 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
         context,
         confianza == 'confiable'
             ? 'Foto registrada con procedencia verificada'
-            : 'La foto quedó guardada, pero no cuenta como evidencia verificada',
+            : _motivosRpc(registro).contains('trabajo_no_activo')
+                ? 'La foto quedó guardada, pero no cuenta como verificada: el trabajo no está activo'
+                : 'La foto quedó guardada, pero no cuenta como evidencia verificada',
         type: confianza == 'confiable'
             ? AppSnackBarType.success
             : AppSnackBarType.error,
@@ -639,7 +734,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
     try {
       final XFile? image = await _imagePicker.pickImage(
         source: source,
-        imageQuality: 80,
+        // Sin recomprimir: el análisis necesita el archivo original (EXIF/XMP/C2PA).
       );
       if (image == null) return;
       await _saveEvidence(image, _mimeFor(image, video: false));
@@ -744,7 +839,17 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
             (item) => item?.id == id,
             orElse: () => null,
           );
-      await _photoRepository.deleteJobPhoto(id);
+      try {
+        await _photoRepository.deleteJobPhoto(id);
+      } catch (e) {
+        if (!mounted) return;
+        showAppSnackBar(
+          context,
+          ErrorHandler.userMessage(e, fallback: 'No se pudo eliminar la evidencia'),
+          type: AppSnackBarType.error,
+        );
+        return;
+      }
       if (photo != null && EvidenceStoragePath.isStoragePath(photo.photoPath)) {
         try {
           await _uploader.removeStored(photo.photoPath);
@@ -831,7 +936,7 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
                           icon: Icons.photo_library,
                           title: 'Sin evidencia',
                           message:
-                              'Toma la foto o el video con la cámara de la app para que quede verificado. La galería queda como no verificada.',
+                              'Toma la foto o el video con la cámara de la app para que quede verificado. La galería queda como no verificada, o como sospechosa si trae señales de IA o edición.',
                         )
                       : GridView.builder(
                           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -911,6 +1016,11 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
                                         ),
                                       ),
                                     ),
+                                  Positioned(
+                                    left: 4,
+                                    top: 4,
+                                    child: EvidenceTrustBadge(photo: photo),
+                                  ),
                                   if (widget.canAddPhotos)
                                     Positioned(
                                       top: 4,
@@ -933,6 +1043,142 @@ class _JobPhotosPageState extends State<JobPhotosPage> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _AnalisisGaleria {
+  _AnalisisGaleria({
+    required this.original,
+    required this.metadata,
+    required this.hashOriginal,
+    this.luma,
+  });
+  final Uint8List original;
+  final EvidenceMetadata metadata;
+  final String hashOriginal;
+  final Uint8List? luma;
+  String? hashWebp;
+}
+
+class _ResultadoGaleria {
+  const _ResultadoGaleria({
+    required this.confianza,
+    this.motivos = const [],
+    this.retenido = false,
+  });
+  final String confianza;
+  final List<String> motivos;
+  final bool retenido;
+
+  static _ResultadoGaleria? fromRpc(Object? r) {
+    if (r is! Map) return null;
+    final m = r['motivos'];
+    return _ResultadoGaleria(
+      confianza: '${r['confianza'] ?? 'no_verificada'}',
+      motivos: m is List ? m.map((e) => '$e').toList() : const [],
+      retenido: r['retenido'] == true,
+    );
+  }
+}
+
+/// Etiqueta Verificada / No verificada / Sospechosa sobre la miniatura.
+class EvidenceTrustBadge extends StatelessWidget {
+  const EvidenceTrustBadge({super.key, required this.photo});
+  final JobPhotoModel photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final trust = evidenceTrustFrom(photo.confianza);
+    final (color, icon) = switch (trust) {
+      EvidenceTrust.verificada => (AppColors.success, Icons.verified),
+      EvidenceTrust.sospechosa => (AppColors.error, Icons.warning_amber_rounded),
+      EvidenceTrust.noVerificada => (Colors.black54, Icons.help_outline),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 12),
+          const SizedBox(width: 3),
+          Text(
+            evidenceTrustLabel(trust),
+            style: const TextStyle(color: Colors.white, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Detalle de la confianza en el visor: motivos y si el pago está retenido.
+class EvidenceTrustPanel extends StatelessWidget {
+  const EvidenceTrustPanel({super.key, required this.photo});
+  final JobPhotoModel photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final trust = evidenceTrustFrom(photo.confianza);
+    final texto = switch (trust) {
+      EvidenceTrust.verificada =>
+        'Tomada con la cámara de la app, en el lugar y con el trabajo activo.',
+      EvidenceTrust.noVerificada => photo.motivos.isEmpty
+          ? 'Subida desde la galería o sin ubicación: no se puede comprobar dónde ni cuándo se tomó.'
+          : 'No cuenta como verificada.',
+      EvidenceTrust.sospechosa => photo.revision == 'aceptada'
+          ? 'Un administrador la revisó y la aceptó.'
+          : photo.revision == 'rechazada'
+              ? 'Un administrador la revisó y la rechazó.'
+              : 'En revisión por un administrador.',
+    };
+    final retiene = trust == EvidenceTrust.sospechosa &&
+        photo.revision != 'aceptada' &&
+        evidenceReasonsHoldFunds(photo.motivos);
+    return Container(
+      width: double.infinity,
+      color: Colors.black87,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            EvidenceTrustBadge(photo: photo),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(texto,
+                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+            ),
+          ]),
+          for (final m in photo.motivos)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('• ${evidenceReasonLabel(m)}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ),
+          if (photo.iaPuntaje != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Detector de IA: ${(photo.iaPuntaje! * 100).round()} % de probabilidad de IA',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ),
+          if (retiene)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'El pago de este trabajo queda retenido hasta la revisión.',
+                style: TextStyle(color: AppColors.warning, fontSize: 12),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1088,6 +1334,7 @@ class _EvidenceViewerState extends State<_EvidenceViewer> {
             ),
         ],
       ),
+      bottomNavigationBar: SafeArea(child: EvidenceTrustPanel(photo: widget.photo)),
       body: Center(
         child: widget.photo.isVideo
             ? (_video != null && _video!.value.isInitialized

@@ -1009,10 +1009,14 @@ export type Database = {
           hash_original: string | null
           hash_perceptual: string | null
           hash_sha256: string | null
+          ia_puntaje: number | null
+          ia_resultado: string | null
           id: string
           id_trabajo: string
           imagen_webp: string | null
+          motivos_confianza: string[]
           origen_captura: string | null
+          revision: string | null
           ruta_foto: string
           tipo_evidencia: string | null
           tipo_medio: string
@@ -1025,10 +1029,14 @@ export type Database = {
           hash_original?: string | null
           hash_perceptual?: string | null
           hash_sha256?: string | null
+          ia_puntaje?: number | null
+          ia_resultado?: string | null
           id: string
           id_trabajo: string
           imagen_webp?: string | null
+          motivos_confianza?: string[]
           origen_captura?: string | null
+          revision?: string | null
           ruta_foto: string
           tipo_evidencia?: string | null
           tipo_medio?: string
@@ -1041,10 +1049,14 @@ export type Database = {
           hash_original?: string | null
           hash_perceptual?: string | null
           hash_sha256?: string | null
+          ia_puntaje?: number | null
+          ia_resultado?: string | null
           id?: string
           id_trabajo?: string
           imagen_webp?: string | null
+          motivos_confianza?: string[]
           origen_captura?: string | null
+          revision?: string | null
           ruta_foto?: string
           tipo_evidencia?: string | null
           tipo_medio?: string

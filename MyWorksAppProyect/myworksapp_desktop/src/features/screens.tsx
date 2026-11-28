@@ -923,6 +923,10 @@ export function PagosPage() {
                 toast('El código no es válido.');
                 return;
               }
+              if (await retenidoPorEvidencia(String(pago))) {
+                toast('Fondos retenidos: hay evidencia con posible IA sin revisar. Revísala en Evidencia sospechosa.');
+                return;
+              }
               const { error } = await supabase.functions.invoke('webpay-release', {
                 body: { paymentId: pago, confirmExternal: true, transferRef: motivo.slice(0, 40), motivo, provider: 'manual' },
               });
@@ -1006,6 +1010,10 @@ export function LiquidacionesPage() {
               }
               if (!(await reverify(code))) {
                 toast('El código no es válido.');
+                return;
+              }
+              if (await retenidoPorEvidencia(String(pago.id))) {
+                toast('Fondos retenidos: hay evidencia con posible IA sin revisar. Revísala en Evidencia sospechosa.');
                 return;
               }
               const { error } = await supabase.functions.invoke('webpay-release', {
@@ -1770,6 +1778,13 @@ function asRecord(value: unknown): Record<string, unknown> {
 function num(value: unknown): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** La base frena la liberación si hay evidencia IA sin revisar; aquí se avisa antes. */
+async function retenidoPorEvidencia(pagoId: string): Promise<boolean> {
+  const { data } = await supabase.from('pagos').select('id_trabajo').eq('id', pagoId).maybeSingle();
+  if (!data?.id_trabajo) return false;
+  return callRpc<boolean>('trabajo_retenido_por_evidencia', { p_trabajo_id: data.id_trabajo }).catch(() => false);
 }
 
 function vencePronto(value: string | null): boolean {

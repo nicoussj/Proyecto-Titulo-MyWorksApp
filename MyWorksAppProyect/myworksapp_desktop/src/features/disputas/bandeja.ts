@@ -32,8 +32,13 @@ export function textoProcedencia(foto: {
   distancia_metros?: number | null;
   duplicado?: boolean | null;
   origen_captura?: string | null;
+  motivos_confianza?: string[] | null;
 }): string {
-  const confianza = foto.confianza === 'confiable' ? 'Verificada' : 'No verificada';
+  const confianza = foto.confianza === 'confiable'
+    ? 'Verificada'
+    : foto.confianza === 'sospechosa'
+      ? `Sospechosa (${(foto.motivos_confianza ?? []).map(textoMotivo).join(', ') || 'sin motivo'})`
+      : 'No verificada';
   const distancia = foto.distancia_metros == null
     ? 'sin GPS'
     : `${Math.round(Number(foto.distancia_metros))} m del trabajo`;
@@ -42,3 +47,44 @@ export function textoProcedencia(foto: {
   const origen = foto.origen_captura || 'origen desconocido';
   return `${confianza} · ${tipo} · ${origen} · ${distancia} · ${duplicado}`;
 }
+
+export const MOTIVOS_EVIDENCIA: Record<string, string> = {
+  marca_ia: 'marca de IA en el archivo',
+  detector_ia: 'detector de IA',
+  editada_con_software: 'editada con software',
+  sin_datos_de_camara: 'sin datos de cámara',
+  fecha_fuera_de_ventana: 'fecha fuera del trabajo',
+  sin_fecha_de_creacion: 'video sin fecha',
+  gps_lejos_del_trabajo: 'GPS lejos del trabajo',
+  duplicada: 'archivo repetido',
+  trabajo_no_activo: 'trabajo no activo',
+};
+
+export function textoMotivo(codigo: string): string {
+  return MOTIVOS_EVIDENCIA[codigo] ?? codigo;
+}
+
+/** La IA (marca o detector) retiene el pago hasta la revisión del admin. */
+export function motivosRetienen(motivos: string[] | null | undefined): boolean {
+  return (motivos ?? []).some((m) => m === 'marca_ia' || m === 'detector_ia');
+}
+
+/** Texto corto del detector para la ficha. */
+export function textoDetector(fila: { ia_resultado?: string | null; ia_puntaje?: number | null }): string {
+  switch (fila.ia_resultado) {
+    case 'artificial':
+    case 'real': {
+      const pct = fila.ia_puntaje == null ? '—' : `${Math.round(Number(fila.ia_puntaje) * 100)} %`;
+      return `Detector de IA: ${fila.ia_resultado === 'artificial' ? 'posible IA' : 'parece real'} (${pct} IA)`;
+    }
+    case 'sin_configurar':
+      return 'Detector de IA: sin configurar (falta HF_TOKEN)';
+    case 'error':
+      return 'Detector de IA: no respondió';
+    case 'no_aplica':
+      return 'Detector de IA: no aplica (video o cámara)';
+    default:
+      return 'Detector de IA: sin resultado';
+  }
+}
+
