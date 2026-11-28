@@ -78,7 +78,7 @@ export function textoDetector(fila: { ia_resultado?: string | null; ia_puntaje?:
       return `Detector de IA: ${fila.ia_resultado === 'artificial' ? 'posible IA' : 'parece real'} (${pct} IA)`;
     }
     case 'sin_configurar':
-      return 'Detector de IA: sin configurar (falta HF_TOKEN)';
+      return 'Detector de IA: no está configurado.';
     case 'error':
       return 'Detector de IA: no respondió';
     case 'no_aplica':
