@@ -151,8 +151,9 @@ export function AuthModal({ open, onClose, initialEmail = '', initialMode = 'log
         {confirmationSentTo ? (
           <div className="auth-modal-form" role="status">
             <p className="auth-modal-success">
-              Creamos tu cuenta. Te enviamos un correo a <strong>{confirmationSentTo}</strong> para confirmarla.
-              Ábrelo y toca el enlace; después inicia sesión. Si no llega, revisa spam.
+              Si <strong>{confirmationSentTo}</strong> no tenía cuenta, te enviamos un correo para confirmarla.
+              Ábrelo y toca el enlace; después inicia sesión. Si ya tenías cuenta, inicia sesión o recupera tu contraseña.
+              Si no llega, revisa spam.
             </p>
             {resendNote ? <p role="status">{resendNote}</p> : null}
             {localError ? (
