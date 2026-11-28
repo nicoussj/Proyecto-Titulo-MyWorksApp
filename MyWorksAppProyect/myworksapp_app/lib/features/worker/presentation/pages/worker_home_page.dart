@@ -53,6 +53,14 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage>
   _WorkerDashboard? _dashboard;
   bool _loadingDashboard = true;
   String? _dashboardError;
+
+  /// Cada carga del panel tiene un número; una respuesta vieja (por ejemplo
+  /// una que quedó colgada al perder la red) no pisa a la más nueva.
+  int _refreshSeq = 0;
+
+  /// Sin esto, una petición colgada tras perder la red dejaba el panel
+  /// cargando para siempre.
+  static const Duration _kPanelTimeout = Duration(seconds: 15);
   int _jobsListGeneration = 0;
 
   final _availabilityKey = GlobalKey();
@@ -103,26 +111,32 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage>
     final user = authState.user;
     if (user == null) return;
 
+    final seq = ++_refreshSeq;
     setState(() {
       _loadingDashboard = true;
       _dashboardError = null;
     });
 
     try {
-      await _workerRepository.syncAvailabilityWithJobs(
-        user.id,
-        email: user.email,
-      );
-      final worker = await _workerRepository.getWorkerByUserId(user.id);
-      final hasActiveJobs = await _jobRepository.hasActiveJobs(user.id);
-      final pending = await _fetchPendingJobs(user.id);
-      final active = await _fetchActiveJobs(user.id);
-      final completed = await _fetchCompletedJobs(user.id);
-      final unread = await _notificationRepository.getUnreadCount(user.id);
+      final (worker, hasActiveJobs, pending, active, completed, unread) =
+          await () async {
+        await _workerRepository.syncAvailabilityWithJobs(
+          user.id,
+          email: user.email,
+        );
+        final worker = await _workerRepository.getWorkerByUserId(user.id);
+        final hasActiveJobs = await _jobRepository.hasActiveJobs(user.id);
+        final pending = await _fetchPendingJobs(user.id);
+        final active = await _fetchActiveJobs(user.id);
+        final completed = await _fetchCompletedJobs(user.id);
+        final unread = await _notificationRepository.getUnreadCount(user.id);
+        return (worker, hasActiveJobs, pending, active, completed, unread);
+      }()
+              .timeout(_kPanelTimeout);
 
       final highlight = WorkerJobStatus.pickHighlightJob(active);
 
-      if (mounted) {
+      if (mounted && seq == _refreshSeq) {
         setState(() {
           _jobsListGeneration++;
           _hasActiveJobs = hasActiveJobs;
@@ -140,7 +154,7 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage>
         });
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _refreshSeq) return;
       setState(() {
         _loadingDashboard = false;
         _dashboardError = e.toString();
@@ -357,8 +371,9 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage>
                         color: AppColors.brandOrange,
                         backgroundColor: AppColors.brandOrangeSoft,
                       ),
-                    )
-                  else if (_dashboard != null) ...[
+                    ),
+                  // Las secciones siguen visibles mientras se recarga el panel.
+                  if (_dashboard != null) ...[
                   TourTarget(
                     tourKey: _statsKey,
                     width: double.infinity,

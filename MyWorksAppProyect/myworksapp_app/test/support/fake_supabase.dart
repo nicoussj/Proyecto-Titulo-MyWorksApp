@@ -57,6 +57,10 @@ class FakeBackend {
   /// Si es true, toda petición REST/RPC responde 500.
   bool failAll = false;
 
+  /// Tablas REST cuya respuesta queda colgada hasta completar el Completer
+  /// (simula una red que se cae a mitad de la petición).
+  final Map<String, Completer<void>> hangs = {};
+
   /// RPC que responden error de negocio con este mensaje.
   final Map<String, String> rpcErrors = {};
 
@@ -91,6 +95,7 @@ class FakeBackend {
     requests.clear();
     failing.clear();
     failAll = false;
+    hangs.clear();
     authFailure = null;
     rpcErrors.clear();
     user = null;
@@ -113,7 +118,10 @@ class FakeBackend {
       return _rpc(r, path.substring('/rest/v1/rpc/'.length));
     }
     if (path.startsWith('/rest/v1/')) {
-      return _rest(r, path.substring('/rest/v1/'.length));
+      final table = path.substring('/rest/v1/'.length);
+      final hang = hangs[table];
+      if (hang != null) await hang.future;
+      return _rest(r, table);
     }
     if (path.startsWith('/auth/v1/')) return _auth(r, path.substring(9));
     if (path.startsWith('/storage/v1/')) return _storage(r, path.substring(12));
