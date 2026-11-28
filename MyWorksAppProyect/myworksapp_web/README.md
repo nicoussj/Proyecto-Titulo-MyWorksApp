@@ -16,6 +16,8 @@ https://myworksapp.cl y `www.myworksapp.cl`, en Vercel (proyecto `myworksapp`). 
 
 ## Páginas
 
+- La evidencia del trabajo (`JobEvidencePanel`) muestra Verificada, No verificada o Sospechosa con sus motivos (`src/components/evidenceTrust.ts`).
+
 Las rutas están en `src/routing/paths.ts`: `/`, `/servicios`, `/servicios/:categoria`, `/profesional/:id`, `/pedido/:id`, `/pago/retorno`, `/cuenta`, `/trabaja`, `/terminos`, `/privacidad` y `/encuesta`. Cualquier otra muestra el 404.
 
 - `/profesional/:id`: perfil público con horario y reseñas (`perfil_publico_profesional`, `resenas_publicas_profesional`, `horario_publico_profesional`).

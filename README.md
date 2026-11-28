@@ -143,6 +143,10 @@ Diccionario de datos: [`MyWorksAppProyect/docs/DICCIONARIO_BASE_DATOS.md`](MyWor
 
 ---
 
+### Evidencia anti-IA
+
+La evidencia se etiqueta como Verificada (cámara de la app, en el lugar y con el trabajo activo), No verificada o Sospechosa. Si los metadatos o el detector de IA apuntan a una imagen generada, el pago queda retenido hasta que un administrador la revise en la consola. Detalle en [MyWorksAppProyect/docs/EVIDENCIA_ANTI_IA.md](MyWorksAppProyect/docs/EVIDENCIA_ANTI_IA.md).
+
 ## 5. Metodología de trabajo
 
 ### En una frase

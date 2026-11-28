@@ -65,6 +65,8 @@ Cada caso de uso se escribió a partir de lo que el código **hace hoy**, no de 
 | CU-32 | Ejecutar procesos automáticos de pagos y soporte | Sistema | Backend | — |
 | CU-33 | Reagendar la visita | Cliente registrado, Profesional | Reserva | Web, app |
 | CU-34 | Atender la cola de soporte con mínimo privilegio | Colaborador interno (`soporte`, `qa`) | Administración | Escritorio |
+| CU-72 | Analizar evidencia de galería y marcarla como sospechosa | Sistema (con el Profesional) | Ejecución | App |
+| CU-73 | Revisar evidencia sospechosa y liberar o mantener la retención | Administrador | Administración | Escritorio |
 
 **Total: 34 casos de uso** (4 de acceso, 2 de búsqueda, 5 de reserva y pago, 9 de ejecución y cierre, 3 de excepciones, 2 de comunicación, 3 de gestión del profesional, 5 de administración y 1 de sistema).
 
@@ -617,6 +619,7 @@ Reglas transversales que impone el servidor:
 
 **Flujos alternativos / excepciones**
 - 3a. Finalizar sin evidencia: el trigger `trabajos_exigir_evidencia` lo impide («sube al menos una evidencia antes de declarar el trabajo terminado»).
+- 1b. **Evidencia desde la galería** (28-11-2026): la app lee los metadatos del archivo original y el servidor decide si queda «No verificada» o «Sospechosa» (CU-72). Una foto de la cámara de la app queda «Verificada» solo con nonce vigente, GPS dentro del radio y el trabajo activo.
 - 2a. La foto no está en WebP: el trigger `fotos_trabajo_exigir_webp` la rechaza.
 - 1a. El cliente no se presentó: el profesional puede marcar `no_asistio` si no hay pago retenido. Si lo hay, debe abrir una disputa.
 
@@ -1085,6 +1088,56 @@ Reglas transversales que impone el servidor:
 
 ---
 
+### CU-72 Analizar evidencia de galería y marcarla como sospechosa
+
+| Campo | Detalle |
+|---|---|
+| **Actor(es)** | Sistema (base de datos y Edge Function `detectar-ia-evidencia`); lo dispara el Profesional al subir evidencia desde la galería |
+| **Descripción** | Revisa los metadatos del archivo original y, si hay token, un detector de IA. Si algo no cuadra, deja la evidencia como «Sospechosa» con sus motivos; si el motivo es de IA, avisa a administración y retiene el pago. |
+| **Precondiciones** | CU-16 en curso: el profesional eligió «Subir imagen/video de la galería» en un trabajo propio. |
+| **Postcondiciones** | `fotos_trabajo.confianza` = `no_verificada` o `sospechosa`, con `motivos_confianza`. Si hubo motivo de IA: fila en `alertas_evidencia` (`evidencia_ia`), notificación a administración y pago retenido (`trabajo_retenido_por_evidencia` = verdadero). |
+
+**Flujo principal**
+1. La app lee el archivo original (EXIF, XMP, C2PA/JUMBF, PNG, MP4) antes de convertirlo a WebP (`analizarMetadatosEvidencia`).
+2. La app sube el WebP y llama a `registrar_evidencia_galeria` con los hashes, la luminancia y los metadatos.
+3. El servidor calcula los motivos: `marca_ia`, `editada_con_software`, `sin_datos_de_camara`, `fecha_fuera_de_ventana`, `sin_fecha_de_creacion`, `gps_lejos_del_trabajo`, `duplicada`.
+4. Sin motivos, la evidencia queda «No verificada». Con motivos, `marcar_evidencia_sospechosa` la deja «Sospechosa» y registra la alerta.
+5. Para imágenes, la app invoca `detectar-ia-evidencia`; con `HF_TOKEN`, el modelo de Hugging Face devuelve `artificial`/`real` y un puntaje; con `artificial` ≥ 0,8 se agrega `detector_ia`.
+6. La app muestra la etiqueta y el aviso «El pago queda retenido hasta que un administrador la revise».
+
+**Flujos alternativos / excepciones**
+- 3a. El archivo ya se analizó: «la evidencia ya fue analizada».
+- 5a. Sin `HF_TOKEN`: `ia_resultado = sin_configurar`; no bloquea y siguen valiendo los metadatos.
+- 5b. Video o foto de la cámara de la app: `ia_resultado = no_aplica`.
+- 6a. El profesional intenta borrar la evidencia sospechosa: el trigger `fotos_trabajo_bloquear_borrado_sospechosa` lo impide.
+
+**Trazabilidad**: `myworksapp_app/lib/core/services/evidence_metadata.dart`, `evidence_trust.dart`, `lib/features/jobs/presentation/pages/job_photos_page.dart`; `supabase/functions/detectar-ia-evidencia/index.ts`, `_shared/detector_ia.ts`; migración `20261128210000_evidencia_sospechosa_ia.sql`. Detalle en `docs/EVIDENCIA_ANTI_IA.md`.
+
+### CU-73 Revisar evidencia sospechosa y liberar o mantener la retención
+
+| Campo | Detalle |
+|---|---|
+| **Actor(es)** | Administrador (decide); `soporte` puede ver la cola |
+| **Descripción** | El administrador revisa la evidencia sospechosa, sus motivos y el resultado del detector, y la aprueba o la rechaza. Aprobarla levanta la retención del pago. |
+| **Precondiciones** | CU-28 completado. Existe evidencia `sospechosa` sin revisar. |
+| **Postcondiciones** | `fotos_trabajo.revision` = `aceptada` o `rechazada`, con nota, autor y fecha; entrada `revisar_evidencia` en `auditoria_consola`. Con `aceptada`, el pago vuelve a su flujo normal (CU-17 o CU-32). |
+
+**Flujo principal**
+1. La consola abre «Evidencia sospechosa» (`/evidencia`) y lista los casos (`consola_evidencia_sospechosa`): imagen o video, motivos, detector y estado del pago con la marca «Fondos retenidos».
+2. El administrador elige «Aprobar» o «Rechazar», escribe un motivo de al menos 10 caracteres y confirma.
+3. `consola_revisar_evidencia` guarda la decisión y la auditoría.
+4. Con «Aprobar», `trabajo_retenido_por_evidencia` pasa a falso y el pago se puede liberar por conformidad, por plazo o desde Pagos.
+
+**Flujos alternativos / excepciones**
+- 2a. Motivo con menos de 10 caracteres: la base lo rechaza.
+- 2b. `soporte` o `qa` intenta decidir: «Solo administradores» (`is_admin()`).
+- 4a. «Rechazar»: el pago sigue retenido; el caso se resuelve por Disputas (CU-22) o Reembolsos.
+- 4b. Alguien intenta liberar el pago antes de la revisión: el trigger `pagos_retener_por_evidencia` lo impide («hay evidencia con posible IA en revisión; el pago sigue retenido») y la consola avisa antes de llamar a `webpay-release`.
+
+**Trazabilidad**: `myworksapp_desktop/src/features/evidencia.tsx`, `src/features/disputas/bandeja.ts`, `src/features/screens.tsx` (`retenidoPorEvidencia`), `src/shell/nav.ts`; migración `20261128210000_evidencia_sospechosa_ia.sql`.
+
+---
+
 ## 6. Matriz de trazabilidad (caso de uso → componente)
 
 | CU | Web | App | Escritorio | Edge Function | RPC / trigger SQL principal |
@@ -1123,6 +1176,8 @@ Reglas transversales que impone el servidor:
 | 32 | | | | `webpay-reconcile`, `soporte-automatico` | `expirar_pagos_abandonados` + `pg_cron` |
 | 33 | ✔ | ✔ | | — | `proponer_reprogramacion`, `responder_reprogramacion`, `retirar_reprogramacion`, `trabajos_fecha_solo_por_rpc` |
 | 34 | | | ✔ | — | `consola_disputas_abiertas`, `evidencia_disputa` |
+| 72 | | ✔ | | `detectar-ia-evidencia` | `registrar_evidencia_galeria`, `marcar_evidencia_sospechosa`, `registrar_resultado_detector_ia` |
+| 73 | | | ✔ | — | `consola_evidencia_sospechosa`, `consola_revisar_evidencia`, trigger `pagos_retener_por_evidencia` |
 
 ## 7. Reglas de negocio consolidadas
 
@@ -1151,6 +1206,8 @@ Reglas transversales que impone el servidor:
 | RN-21 | Toda acción de la consola queda en una bitácora inmutable: solo `registrar_auditoria()` inserta y nadie actualiza ni borra | `auditoria_consola`, trigger `auditoria_consola_solo_rpc` |
 | RN-22 | Rechazar una verificación exige una nota de al menos 10 caracteres; liberar, devolver, liquidar o invitar exige un motivo de 10 a 2.000 caracteres | `fijar_verificacion_profesional`, `motivoValido` |
 | RN-23 | Las cuentas demo (`@demo.myworksapp.cl`, `@demo.com`) solo aparecen y se pueden reservar o cobrar con `app_config.demo_modo = 1` | `catalogo_muestra_profesional`, `trabajos_bloquear_demo`, `pagos_bloquear_demo` |
+| RN-24 | «Verificada» exige la cámara de la app, nonce vigente, GPS dentro del radio y el trabajo activo; la galería queda «No verificada» o «Sospechosa» con motivos | `registrar_evidencia_captura`, `registrar_evidencia_galeria` |
+| RN-25 | Una evidencia sospechosa por IA (marca o detector) retiene el pago hasta que un administrador la apruebe; la IA nunca libera ni devuelve dinero | `pagos_retener_por_evidencia`, `consola_revisar_evidencia` |
 
 ## 8. Observaciones encontradas al derivar los casos desde el código
 

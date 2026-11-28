@@ -151,6 +151,44 @@ Direcciones guardadas por el cliente en la web (`/cuenta`).
 - `trabajadores.es_demo boolean not null default false`: marca las cuentas demo; se ocultan del catálogo cuando `demo_modo` no es 1 (migración `20261120140000`).
 - `perfiles.telefono text` (migración `20261120170000`).
 
+## 0-quater. Cambios del 28-11-2026: evidencia anti-IA
+
+Migración `20261128210000_evidencia_sospechosa_ia.sql` (aditiva, aplicada en producción el 28-11-2026). Detalle funcional en [`EVIDENCIA_ANTI_IA.md`](EVIDENCIA_ANTI_IA.md).
+
+**`fotos_trabajo`: columnas nuevas**
+
+| Columna | Tipo | Restricciones | Nota |
+|---------|------|---------------|------|
+| `motivos_confianza` | `text[]` | not null, default `'{}'` | Códigos que explican la confianza: `marca_ia`, `detector_ia`, `editada_con_software`, `sin_datos_de_camara`, `fecha_fuera_de_ventana`, `sin_fecha_de_creacion`, `gps_lejos_del_trabajo`, `duplicada`, `trabajo_no_activo` |
+| `revision` | `text` | CHECK `aceptada` / `rechazada` | Decisión del administrador sobre una evidencia sospechosa |
+| `nota_revision` | `text` | | Motivo de la decisión (10 a 2.000 caracteres) |
+| `revisada_por` | `uuid` | | Administrador que revisó |
+| `revisada_en` | `timestamptz` | | Fecha de la revisión |
+| `ia_resultado` | `text` | CHECK `artificial` / `real` / `sin_configurar` / `error` / `no_aplica` | Resultado del detector de IA |
+| `ia_puntaje` | `numeric` | | Probabilidad de imagen artificial (0 a 1) |
+| `ia_modelo` | `text` | | Modelo usado (por defecto `haywoodsloan/ai-image-detector-deploy`) |
+| `ia_analizada_en` | `timestamptz` | | Fecha del análisis |
+
+`fotos_trabajo_confianza_chk` acepta ahora `confiable`, `no_verificada` y `sospechosa`. Índices nuevos: evidencia sospechosa sin revisar y `hash_original`.
+
+**Otros cambios**
+
+| Objeto | Tipo | Qué hace |
+|---|---|---|
+| `accion_auditoria_consola` | enum | Valor nuevo `revisar_evidencia` |
+| `app_config` | datos | `soporte_ventana_galeria_horas` = 24 y `soporte_umbral_detector_ia` = 0,8 |
+| `evidencia_trabajo_activo(estado)` | función | Estados en que una captura puede quedar verificada |
+| `registrar_evidencia_captura`, `registrar_evidencia_video_captura` | RPC | Agregan el motivo `trabajo_no_activo` y devuelven `motivos` |
+| `registrar_evidencia_galeria` | RPC | Analiza en el servidor los metadatos de un archivo de galería (una sola vez) |
+| `marcar_evidencia_sospechosa` | función | Deja la fila sospechosa, escribe `evidencia_procedencia` y `alertas_evidencia` y notifica a administración si es IA |
+| `registrar_resultado_detector_ia` | RPC (`service_role`) | Guarda el resultado del detector y marca `detector_ia` sobre el umbral |
+| `trabajo_retenido_por_evidencia(id_trabajo)` | función | Verdadero si hay evidencia sospechosa por IA no aceptada |
+| `pagos_retener_por_evidencia` | trigger en `pagos` | Impide pasar a `liberado` mientras el trabajo esté retenido |
+| `consola_evidencia_sospechosa(p_incluir_revisadas)` | RPC | Cola para administrador y soporte |
+| `consola_revisar_evidencia(id, decision, motivo)` | RPC | Decisión del administrador con auditoría |
+| `fotos_trabajo_bloquear_borrado_sospechosa` | trigger | Solo un administrador borra evidencia sospechosa en revisión |
+| `trabajo_tiene_evidencia_confiable` | función | Acepta antes y después, o dos capturas confiables de la cámara |
+
 ## 1. Cambios respecto del diccionario v2.3 (2026-11-08, 43 tablas, hasta 20261108000005)
 
 **Tablas agregadas (14):** `acuerdos_trabajo`, `bloqueos_pin_inicio`, `cuentas_bancarias`, `dispositivos_push`, `disputa_mensajes`, `intentos_pin_inicio`, `pines_inicio_trabajo`, `reprogramaciones_trabajo`, `verificacion_eventos`, `categorias_servicio`, `encuesta_testing_respuestas`, `encuestas_testing`, `propuesta_cotizacion_items`, `trabajador_horas_publicadas`.
@@ -1359,6 +1397,8 @@ CHECK:
 - `CREATE INDEX idx_job_photos_job ON public.fotos_trabajo USING btree (id_trabajo)`
 
 **RLS.** RLS activo. Las partes del trabajo o un administrador ven la evidencia. Hay reglas extra sobre el formato (p. ej. exigir webp/video). Políticas: ALL «fotos_trabajo_all».
+
+> **28-11-2026.** Las columnas de procedencia, confianza, revisión y detector de IA de esta tabla están en la sección 0-quater.
 
 **Forma normal: BCNF.** La clave primaria es un identificador propio y cada columna describe solo a esa fila; ninguna columna depende de otra que no sea clave.
 

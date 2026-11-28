@@ -52,6 +52,8 @@ La clave pública del actualizador está en `src-tauri/tauri.conf.json` (`plugin
 
 ## Módulos
 
+- **Evidencia sospechosa** (`/evidencia`, 28-11-2026): cola de evidencia con posible IA o señales raras; aprobar levanta la retención del pago y rechazar la mantiene. Pagos y Liquidaciones avisan antes de liberar un pago retenido. Ver `../docs/EVIDENCIA_ANTI_IA.md`.
+
 20 módulos de menú (`src/shell/nav.ts`) más «Mi cuenta», en el orden del trabajo: Inicio; Operación (Pedidos, Disputas, Tickets de soporte, Reportes y abuso); Personas (Clientes, Profesionales); Dinero (Pagos y escrow, Conciliación Transbank, Liquidaciones, Reembolsos, Finanzas); Contenido (Reseñas, Catálogo, Notificaciones); Empresa (Equipo y roles, Auditoría, Ajustes); Sistema (Salud y monitoreo, Errores de la app). Tickets y Catálogo son de solo lectura.
 
 ## Seguridad de las acciones

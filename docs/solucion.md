@@ -76,6 +76,18 @@ Es el orden por defecto en las dos interfaces. La web y la app lo replican con e
 | Edge Functions | `soporte-automatico`, `webpay-resolve-dispute`; `_shared/dispute_guard.ts` |
 | Base de datos | `20260930000001_cierre_conforme_y_disputa.sql`, `20261008000004_disputas_partes.sql`, `20261112000001_soporte_automatico.sql`, `20261115232852_disputas_solo_trabajos_activos.sql`, `20261115232902_consola_roles_soporte_qa.sql`. Tablas: `disputas`, `disputa_mensajes`, `acuerdos_trabajo`, `tickets_soporte`. |
 
+### 6b. Evidencia anti-IA y retención de fondos (CU-16, CU-72, CU-73)
+
+La evidencia se etiqueta como Verificada, No verificada o Sospechosa. La galería se analiza por metadatos en la app y en el servidor, y un detector de IA gratuito en una Edge Function suma una señal. Una sospecha de IA avisa al administrador y retiene el pago hasta su revisión en la consola.
+
+| Capa | Dónde está |
+|---|---|
+| App | `myworksapp_app/lib/core/services/evidence_metadata.dart`, `evidence_trust.dart`; `lib/features/jobs/presentation/pages/job_photos_page.dart` |
+| Web | `myworksapp_web/src/components/JobEvidencePanel.tsx`, `evidenceTrust.ts` |
+| Consola | `myworksapp_desktop/src/features/evidencia.tsx`, `src/features/disputas/bandeja.ts`, `src/features/screens.tsx` |
+| Edge Function | `supabase/functions/detectar-ia-evidencia/`, `_shared/detector_ia.ts` |
+| Base de datos | `20261128210000_evidencia_sospechosa_ia.sql`: `registrar_evidencia_galeria`, `marcar_evidencia_sospechosa`, `registrar_resultado_detector_ia`, `consola_evidencia_sospechosa`, `consola_revisar_evidencia`, trigger `pagos_retener_por_evidencia` |
+
 ### 7. Autenticación, roles y perfiles (CU-01 a CU-04, CU-25, CU-26)
 
 | Capa | Archivos y carpetas |

@@ -20,3 +20,9 @@ sección 2b de [`DICCIONARIO_BASE_DATOS.md`](DICCIONARIO_BASE_DATOS.md) (3b en e
 ![Mapa de dominios](../../Fase%202/modelo_entidad_relacion/figuras/er_00_dominios.png)
 
 ![Modelo central de 12 tablas](modelo_er_central/er_central.png)
+
+## Evidencia anti-IA (28-11-2026)
+
+![Evidencia anti-IA](modelo_er60/figuras/er80_15_evidencia_anti_ia.svg)
+
+`fotos_trabajo` suma motivos de confianza, revisión del administrador y resultado del detector de IA (columnas en amarillo). La evidencia sospechosa genera filas en `alertas_evidencia` y `evidencia_procedencia`, avisa en `notificaciones` y, si es por IA, el trigger `pagos_retener_por_evidencia` mantiene el pago retenido hasta la revisión, que queda en `auditoria_consola`. Generador: `modelo_er60/gen_er_evidencia_anti_ia.py`. Detalle en [`EVIDENCIA_ANTI_IA.md`](EVIDENCIA_ANTI_IA.md).

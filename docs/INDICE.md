@@ -63,6 +63,8 @@ Este índice ordena toda la documentación del repositorio por tema. Fase vigent
 
 ## 5. Base de datos
 
+> **Evidencia anti-IA (28-11-2026):** [`MyWorksAppProyect/docs/EVIDENCIA_ANTI_IA.md`](../MyWorksAppProyect/docs/EVIDENCIA_ANTI_IA.md): reglas, flujo, detector, retención del pago, pruebas y límites. Diagramas en `MyWorksAppProyect/docs/uml/08_…`, `09_…`, `10_…` y `modelo_er60/figuras/er80_15_evidencia_anti_ia`.
+
 | Documento | Para qué sirve |
 |---|---|
 | [`MyWorksAppProyect/docs/DICCIONARIO_BASE_DATOS.md`](../MyWorksAppProyect/docs/DICCIONARIO_BASE_DATOS.md) | Diccionario del esquema documentado: 60 tablas en `public`, RLS en las 60 |

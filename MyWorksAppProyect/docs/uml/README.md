@@ -19,6 +19,9 @@ En su lugar hay un **diagrama de contexto** (actores ↔ paquetes) y **un diagra
 | `05_reagendamiento` | CU-33. |
 | `06_administracion` | CU-22, CU-28, CU-29, CU-30, CU-31, CU-32, CU-34. CU-21 aparece fuera del límite (extend 22→21). |
 | `07_seguridad_auth` | CU-01, CU-02, CU-03, CU-04. |
+| `08_evidencia_anti_ia_secuencia` | Secuencia: evidencia → metadatos y detector de IA → alerta → retención del pago → revisión del administrador (28-11-2026). |
+| `09_evidencia_anti_ia_componentes` | Componentes de la verificación anti-IA en app, web, consola y Supabase. |
+| `10_evidencia_anti_ia_casos` | CU-16, CU-17, CU-72 y CU-73. |
 
 Cada diagrama tiene fuente PlantUML (`.puml`), figura de impresión PNG (2400 px de ancho) y SVG.
 

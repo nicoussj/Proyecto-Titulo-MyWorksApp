@@ -56,6 +56,8 @@ flutter analyze
 
 ## Módulos principales
 
+> **Evidencia (28-11-2026).** `jobs/presentation/pages/job_photos_page.dart` etiqueta cada foto o video como Verificada, No verificada o Sospechosa. Los metadatos de la galería se leen en `lib/core/services/evidence_metadata.dart` y el servidor decide (`registrar_evidencia_galeria`); el detector de IA corre en la Edge Function `detectar-ia-evidencia`. Ver `../docs/EVIDENCIA_ANTI_IA.md`.
+
 | Módulo | Ruta |
 |--------|------|
 | Auth | `lib/features/auth/` |
