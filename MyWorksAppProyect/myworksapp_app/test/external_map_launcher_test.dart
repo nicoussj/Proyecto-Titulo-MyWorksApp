@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myworksapp/core/utils/external_map_launcher.dart';
+import 'package:myworksapp/core/widgets/job_location_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 void main() {
@@ -78,5 +80,25 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Abrir ubicación en'), findsNothing);
     expect(find.textContaining('No se pudo abrir el mapa'), findsOneWidget);
+  });
+
+  // Gabriel (28-nov): tocar el mapa no abría nada; FlutterMap se quedaba con el
+  // toque y solo respondía la franja "Toca para navegar".
+  testWidgets('tocar cualquier parte del mapa de vista previa abre el selector',
+      (t) async {
+    await t.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: JobLocationMap(latitude: lat, longitude: lng, height: 160),
+        ),
+      ),
+    ));
+    await t.pump();
+    final arriba = t.getTopLeft(find.byType(FlutterMap)) + const Offset(40, 20);
+    await t.tapAt(arriba);
+    await t.pumpAndSettle();
+    expect(find.text('Abrir ubicación en'), findsOneWidget);
+    expect(find.text('Google Maps'), findsOneWidget);
+    expect(find.text('Waze'), findsOneWidget);
   });
 }

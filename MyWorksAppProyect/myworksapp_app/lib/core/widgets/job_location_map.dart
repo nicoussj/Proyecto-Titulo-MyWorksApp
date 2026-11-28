@@ -79,7 +79,8 @@ class JobLocationMap extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.navigation_outlined, color: Colors.white, size: 14),
+              const Icon(Icons.navigation_outlined,
+                  color: Colors.white, size: 14),
               const SizedBox(width: 4),
               Text(
                 'Toca para navegar',
@@ -104,36 +105,41 @@ class JobLocationMap extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: point,
-              initialZoom: _zoom,
-              interactionOptions: InteractionOptions(
-                flags: _isPreview
-                    ? InteractiveFlag.none
-                    : InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                cursorKeyboardRotationOptions:
-                    CursorKeyboardRotationOptions.disabled(),
+          // En la vista previa el mapa no recibe toques: si no, FlutterMap se queda con ellos
+          // y solo respondia la franja inferior 'Toca para navegar'.
+          IgnorePointer(
+            ignoring: _isPreview,
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: point,
+                initialZoom: _zoom,
+                interactionOptions: InteractionOptions(
+                  flags: _isPreview
+                      ? InteractiveFlag.none
+                      : InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                  cursorKeyboardRotationOptions:
+                      CursorKeyboardRotationOptions.disabled(),
+                ),
               ),
-            ),
-            children: [
-              const AppMapTiles(),
-              const MapTileCredits(alignment: Alignment.topLeft),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: point,
-                    width: 36,
-                    height: 36,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Color(0xFFE53935),
-                      size: 36,
+              children: [
+                const AppMapTiles(),
+                const MapTileCredits(alignment: Alignment.topLeft),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: point,
+                      width: 36,
+                      height: 36,
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Color(0xFFE53935),
+                        size: 36,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
           if (_isPreview) _previewHint(context),
         ],
