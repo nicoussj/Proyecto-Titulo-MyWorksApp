@@ -65,6 +65,25 @@ export function muestraAnalitica(seccion: string, factor = 1): Analitica {
       }],
     });
   }
+  if (seccion === 'soporte') {
+    // Mismos ids que consola_premium_kpis: Soporte y Reportes filtran por id.
+    return base(seccion, [
+      { id: 'abiertos', etiqueta: 'Tickets sin cerrar', valor: f(1), unidad: 'numero', ayuda: 'Tickets que no están resueltos.', filtro: null },
+      { id: 'resueltos', etiqueta: 'Tickets resueltos', valor: f(4), unidad: 'numero', ayuda: 'Tickets marcados como resueltos.', filtro: null },
+      { id: 'reportes', etiqueta: 'Reportes por ver', valor: f(2), unidad: 'numero', ayuda: 'Reportes de abuso todavía pendientes.', filtro: null },
+      { id: 'primera', etiqueta: 'Primera respuesta', valor: 3.5 * factor, unidad: 'horas', ayuda: 'Horas entre el ticket y el primer mensaje del hilo.', filtro: null },
+    ], [
+      { id: 'tickets', titulo: 'Tickets por estado', tipo: 'barra', ayuda: 'Estado actual de la bandeja.', puntos: [
+        { x: 'pendiente', valores: [{ nombre: 'Tickets', valor: f(1) }] },
+        { x: 'resuelto', valores: [{ nombre: 'Tickets', valor: f(4) }] },
+      ] },
+      { id: 'reportes', titulo: 'Reportes por estado', tipo: 'barra', ayuda: 'Abuso informado por las personas.', puntos: [
+        { x: 'pendiente', valores: [{ nombre: 'Reportes', valor: f(2) }] },
+      ] },
+    ], {
+      desgloses: [{ id: 'moderacion', titulo: 'Cola de moderación', filas: [{ etiqueta: 'Mensajes marcados de muestra', valor: f(1), filtro: null }] }],
+    });
+  }
   return base(seccion, [
     { id: 'a', etiqueta: 'Pedidos del período', valor: f(42), unidad: 'numero', ayuda: 'Creados en el rango.', filtro: null },
     { id: 'b', etiqueta: 'Completados', valor: f(28), unidad: 'numero', ayuda: 'Estado actual completado.', filtro: 'completado' },

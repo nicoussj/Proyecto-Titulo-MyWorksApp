@@ -37,6 +37,7 @@ vi.mock('../../src/supabaseClient', async () => {
 
 import App from '../../src/App';
 import { filtrarBanda } from '../../src/features/premium/modelo';
+import { muestraAnalitica } from '../../src/features/premium/muestras';
 
 beforeEach(() => {
   localStorage.clear();
@@ -77,6 +78,13 @@ describe('F13: Soporte y Reportes no repiten el mismo bloque', () => {
     expect(soloReportes.series.map((s) => s.id)).toEqual(['reportes']);
     expect(soloReportes.desgloses).toEqual([]);
     expect(filtrarBanda(SOPORTE as never)).toEqual(SOPORTE);
+  });
+
+  it('la muestra local de soporte usa los mismos ids que la base', () => {
+    const muestra = muestraAnalitica('soporte');
+    expect(muestra.kpis.map((k) => k.id)).toEqual(SOPORTE.kpis.map((k) => k.id));
+    expect(muestra.series.map((s) => s.id)).toEqual(SOPORTE.series.map((s) => s.id));
+    expect(muestra.desgloses.map((d) => d.id)).toEqual(SOPORTE.desgloses.map((d) => d.id));
   });
 
   it('Soporte muestra tickets y no los reportes de abuso', async () => {
