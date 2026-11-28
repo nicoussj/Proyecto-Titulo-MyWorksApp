@@ -28,6 +28,7 @@ import {
   UsuariosPage,
 } from './features/screens';
 import { SeguridadPage } from './features/seguridad';
+import { EvidenciaSospechosaPage } from './features/evidencia';
 import { InformesPage, SistemaDisenoPage, VerificacionesPage } from './features/premium/paginas';
 import { capturaActiva } from './features/premium/captura';
 import {
@@ -64,6 +65,7 @@ function Gate() {
           <Route path="/pedidos" element={<PedidosPage />} />
           <Route path="/pedidos/:id" element={<PedidosPage />} />
           <Route path="/disputas" element={<DisputasPage />} />
+          <Route path="/evidencia" element={<EvidenciaSospechosaPage />} />
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/reportes" element={<ReportesPage />} />
           <Route path="/usuarios" element={<UsuariosPage />} />

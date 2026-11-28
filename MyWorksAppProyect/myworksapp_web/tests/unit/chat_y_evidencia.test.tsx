@@ -134,7 +134,7 @@ describe('evidencia del trabajo', () => {
     fake.current!.state.responder = () => ({ data: rows });
     const { container } = render(<JobEvidencePanel jobId="j-1" userId="c" />);
     expect(await screen.findByText('Verificada')).toBeTruthy();
-    expect(screen.getByText('No verificada')).toBeTruthy();
+    expect(screen.getAllByText('No verificada').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('video')).toHaveLength(1);
     expect(screen.getAllByAltText('Evidencia del trabajo')).toHaveLength(2);
   });

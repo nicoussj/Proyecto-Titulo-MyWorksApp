@@ -24,8 +24,10 @@ async function imageFileToWebp(file: File): Promise<File> {
 
 import { saveJobEvidence, signedEvidenceUrl, isEvidenceStoragePath } from '@myworksapp/shared';
 import { supabase } from '../supabaseClient';
+import { etiquetaConfianza } from './evidenceTrust';
 
-type Item = { id: string; url: string; video: boolean; confianza: string | null };
+type Item = { id: string; url: string; video: boolean; confianza: string | null; motivos: string[] };
+
 
 async function luma9x8(file: Blob): Promise<Uint8Array> {
   const bitmap = await createImageBitmap(file);
@@ -63,7 +65,7 @@ export function JobEvidencePanel({
   async function load() {
     const { data, error: readError } = await supabase
       .from('fotos_trabajo')
-      .select('id, ruta_foto, tipo_medio, confianza')
+      .select('id, ruta_foto, tipo_medio, confianza, motivos_confianza')
       .eq('id_trabajo', jobId)
       .order('creado_en', { ascending: false });
     if (readError) {
@@ -81,6 +83,7 @@ export function JobEvidencePanel({
         url,
         video: row.tipo_medio === 'video',
         confianza: row.confianza == null ? null : String(row.confianza),
+        motivos: Array.isArray(row.motivos_confianza) ? row.motivos_confianza.map(String) : [],
       });
     }
     setItems(next);
@@ -158,7 +161,10 @@ export function JobEvidencePanel({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {items.map((item) =>
             item.video ? (
-              <video key={item.id} src={item.url} controls width={160} />
+              <figure key={item.id} style={{ margin: 0 }}>
+                <video src={item.url} controls width={160} />
+                <figcaption>{etiquetaConfianza(item.confianza, item.motivos)}</figcaption>
+              </figure>
             ) : (
               <figure key={item.id} style={{ margin: 0 }}>
                 <img
@@ -170,9 +176,7 @@ export function JobEvidencePanel({
                   decoding="async"
                   style={{ objectFit: 'cover' }}
                 />
-                <figcaption>
-                  {item.confianza === 'confiable' ? 'Verificada' : 'No verificada'}
-                </figcaption>
+                <figcaption>{etiquetaConfianza(item.confianza, item.motivos)}</figcaption>
               </figure>
             ),
           )}

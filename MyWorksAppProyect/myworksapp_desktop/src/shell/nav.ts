@@ -19,6 +19,7 @@ export const NAV: NavItem[] = [
   { to: '/resumen', label: 'Inicio', group: 'General', icon: 'Home', allow: () => true },
   { to: '/pedidos', label: 'Pedidos', group: 'Operación', icon: 'ClipboardList', allow: (p) => p.viewOrders },
   { to: '/disputas', label: 'Disputas', group: 'Operación', icon: 'Scale', badge: 'disputas', allow: (p) => p.supportQueue },
+  { to: '/evidencia', label: 'Evidencia sospechosa', group: 'Operación', icon: 'AlertTriangle', allow: (p) => p.supportQueue },
   { to: '/pagos', label: 'Pagos y comisiones', group: 'Operación', icon: 'Wallet', allow: (p) => p.viewMoney },
   { to: '/resenas', label: 'Reseñas', group: 'Operación', icon: 'Star', allow: (p) => p.viewPeople },
   { to: '/usuarios', label: 'Clientes', group: 'Personas', icon: 'Users', allow: (p) => p.viewPeople },
