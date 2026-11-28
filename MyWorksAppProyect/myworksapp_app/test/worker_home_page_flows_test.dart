@@ -169,6 +169,7 @@ void main() {
   // ganancias y los accesos hasta reiniciar la app.
   testWidgets('recarga colgada: el panel sigue visible y luego avisa',
       (t) async {
+    var fin = false;
     await smokeWidget(t, () => const WorkerHomePage(),
         interact: false, role: 'trabajador', setup: (b) {
       _ficha(b);
@@ -194,7 +195,11 @@ void main() {
       FakeBackend.instance.hangs.clear();
       colgada.complete();
       await _pasos(t, 3);
+      fin = true;
     });
+    // smokeWidget guarda los fallos del guion en vez de lanzarlos.
+    expect(fin, isTrue,
+        reason: lastSmokeErrors.map((e) => '$e'.split('\n').first).join(' | '));
   });
 
   testWidgets('sin usuario', (t) async {
