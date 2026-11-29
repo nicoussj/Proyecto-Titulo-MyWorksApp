@@ -129,21 +129,40 @@ export function SeguridadPage() {
       {tab === 'resumen' ? (
       <>
       <div className="kpi-grid">
-        <Meter label="Accesos fallidos" value={asNum(data.logins_fallidos)} />
-        <Meter label="Errores en la ventana" value={asNum(data.errores)} />
-        <Meter label="Disputas en la ventana" value={asNum(data.disputas_activas_ventana)} />
-        <Meter label="Altas recientes" value={asNum(data.altas)} />
-        <Meter label="Pagos retenidos viejos" value={asNum(data.pagos_retenidos_viejos)} />
+        <Meter
+          label="Accesos fallidos"
+          value={asNum(data.logins_fallidos)}
+          ayuda={`Intentos de acceso fallidos en los últimos ${textoVentana(ventanaDe(umbrales, 'logins_fallidos', 15))}.`}
+        />
+        <Meter
+          label="Errores en la ventana"
+          value={asNum(data.errores)}
+          ayuda={`Errores de la app en los últimos ${textoVentana(ventanaDe(umbrales, 'errores_app', 15))}.`}
+        />
+        <Meter
+          label="Disputas en la ventana"
+          value={asNum(data.disputas_activas_ventana)}
+          ayuda={`Disputas activas abiertas en los últimos ${textoVentana(ventanaDe(umbrales, 'disputas_nuevas', 60))}.`}
+        />
+        <Meter
+          label="Altas recientes"
+          value={asNum(data.altas)}
+          ayuda={`Cuentas nuevas en los últimos ${textoVentana(ventanaDe(umbrales, 'altas', 60))}.`}
+        />
+        <Meter
+          label="Pagos retenidos viejos"
+          value={asNum(data.pagos_retenidos_viejos)}
+          ayuda={`Pagos retenidos con más de ${textoVentana(ventanaDe(umbrales, 'pagos_retenidos_viejos', 10080))} de antigüedad.`}
+        />
       </div>
 
       <article className="panel stack">
         <h2>Servicio</h2>
-        <p>Base de datos: {asText(servicio.base)}</p>
-        <p className="muted">{asText(servicio.edge)}</p>
-        <p>{asText(data.turnstile)}</p>
-        {rls.length === 0 ? <p className="muted">No hay tablas con RLS y cero políticas en este corte.</p> : (
+        {asText(servicio.base) ? <p>Base de datos: {asText(servicio.base)}</p> : null}
+        {asText(data.turnstile) ? <p>{asText(data.turnstile)}</p> : null}
+        {rls.length === 0 ? <p className="muted">No hay tablas sin reglas de acceso.</p> : (
           <ul className="timeline">
-            {rls.map((name) => <li key={name}>RLS sin política: {name}</li>)}
+            {rls.map((name) => <li key={name}>Sin reglas de acceso: {name.replace(/^public\./, '')}</li>)}
           </ul>
         )}
       </article>
@@ -313,11 +332,30 @@ function moverPestana(event: ReactKeyboardEvent, actual: Pestana, setTab: (tab: 
   if (event.key === 'ArrowLeft') setTab(ids[(index - 1 + ids.length) % ids.length]);
 }
 
-function Meter({ label, value }: { label: string; value: number }) {
+function ventanaDe(umbrales: Array<Record<string, unknown>>, clave: string, respaldo: number): number {
+  const fila = umbrales.find((row) => asText(row.clave) === clave);
+  const minutos = asNum(fila?.ventana_minutos);
+  return minutos > 0 ? minutos : respaldo;
+}
+
+function textoVentana(minutos: number): string {
+  if (minutos % 1440 === 0) {
+    const dias = minutos / 1440;
+    return dias === 1 ? '1 día' : `${dias} días`;
+  }
+  if (minutos % 60 === 0) {
+    const horas = minutos / 60;
+    return horas === 1 ? '1 hora' : `${horas} horas`;
+  }
+  return minutos === 1 ? '1 minuto' : `${minutos} minutos`;
+}
+
+function Meter({ label, value, ayuda }: { label: string; value: number; ayuda?: string }) {
   return (
     <article className="card kpi">
       <span className="muted">{label}</span>
       <strong className="nums">{value}</strong>
+      {ayuda ? <span className="muted kpi-ayuda">{ayuda}</span> : null}
     </article>
   );
 }

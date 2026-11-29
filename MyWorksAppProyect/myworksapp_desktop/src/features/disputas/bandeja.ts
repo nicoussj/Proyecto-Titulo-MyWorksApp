@@ -52,7 +52,7 @@ export const MOTIVOS_EVIDENCIA: Record<string, string> = {
   marca_ia: 'marca de IA en el archivo',
   detector_ia: 'detector de IA',
   editada_con_software: 'editada con software',
-  sin_datos_de_camara: 'sin datos de cámara',
+  sin_datos_de_camara: 'cámara no registrada',
   fecha_fuera_de_ventana: 'fecha fuera del trabajo',
   sin_fecha_de_creacion: 'video sin fecha',
   gps_lejos_del_trabajo: 'GPS lejos del trabajo',

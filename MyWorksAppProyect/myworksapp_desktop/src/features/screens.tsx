@@ -1117,7 +1117,6 @@ export function ConciliacionPage() {
     <Gate allow={permissions}>
       <h1>Conciliación Transbank</h1>
       <Banda seccion="pagos" />
-      <p>Entorno de pagos: integración. Consultar el estado no cobra ni libera.</p>
       <p className="muted">El reporte se genera todos los días. La última ejecución aparece en Salud del servicio.</p>
       {query.isLoading ? <SkeletonRows /> : null}
       {query.isError ? (
@@ -1523,6 +1522,17 @@ export function AjustesPage() {
   );
 }
 
+
+const NOMBRES_TAREA: Record<string, string> = {
+  mwa_webpay_reconcile: 'Conciliación de pagos',
+  mwa_expirar_pagos_abandonados: 'Expiración de pagos abandonados',
+  mwa_resolver_soporte_automatico: 'Resolución automática de soporte',
+};
+
+function nombreTarea(jobname: string): string {
+  return NOMBRES_TAREA[jobname] ?? (jobname || 'Tarea programada');
+}
+
 export function SaludPage() {
   const query = useQuery({
     queryKey: ['cron'],
@@ -1539,13 +1549,13 @@ export function SaludPage() {
       <h1>Salud del servicio</h1>
       <Banda seccion="seguridad" />
       {query.isLoading ? <SkeletonRows /> : null}
-      {query.isError ? <ErrorState message="No se pudo leer el estado de los cron." onRetry={() => void query.refetch()} /> : null}
+      {query.isError ? <ErrorState message="No se pudo leer las tareas programadas." onRetry={() => void query.refetch()} /> : null}
       {body.disponible === false ? <EmptyState title="No se pudo leer las tareas programadas." detail={String(body.nota ?? '')} /> : null}
       {jobs.map((job) => {
         const row = asRecord(job);
         return (
           <article key={String(row.jobname)} className="panel">
-            <strong>{String(row.jobname ?? 'Cron')}</strong>
+            <strong>{nombreTarea(String(row.jobname ?? ''))}</strong>
             <p>{row.status ? String(row.status) : 'Sin ejecuciones registradas'}</p>
             <p className="muted">{formatDateTime(row.start_time ? String(row.start_time) : null)}</p>
           </article>

@@ -40,7 +40,7 @@ function Marcas({ metadata }: { metadata: Record<string, unknown> | null }) {
     <ul className="muted">
       {ia.length ? <li>Marcas de IA: {ia.join(', ')}</li> : null}
       {ed.length ? <li>Editores: {ed.join(', ')}</li> : null}
-      <li>Cámara: {[camara?.marca, camara?.modelo].filter(Boolean).join(' ') || 'sin datos'}</li>
+      <li>Cámara: {[camara?.marca, camara?.modelo].filter(Boolean).join(' ') || 'no registrada'}</li>
       <li>Fecha del archivo: {metadata.fecha_captura ? formatDateTime(String(metadata.fecha_captura)) : 'sin fecha'}</li>
       {metadata.c2pa ? <li>Trae credenciales de contenido (C2PA)</li> : null}
     </ul>

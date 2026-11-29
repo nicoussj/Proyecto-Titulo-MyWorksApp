@@ -12,7 +12,7 @@ function base(seccion: string, kpis: Analitica['kpis'], series: Analitica['serie
     seccion,
     fuente: 'muestra_local',
     sin_movimiento: false,
-    nota: 'Datos de demostración. No es el ambiente real y no mueve dinero.',
+    nota: 'Datos de demostración. No corresponden al ambiente real.',
     kpis,
     series,
     desgloses: extra.desgloses ?? [],
@@ -34,7 +34,7 @@ export function muestraAnalitica(seccion: string, factor = 1): Analitica {
         id: 'sentimiento',
         titulo: 'Positivas, neutras y negativas',
         tipo: 'area',
-        ayuda: 'Clasificación según la nota de estrellas.',
+        ayuda: 'Clasificación de las reseñas del período según su nota de estrellas.',
         puntos: dias([
           ['Positivas', '4', '5', '6', '3', '7', '5'],
           ['Neutras', '1', '1', '0', '2', '1', '1'],
@@ -45,7 +45,7 @@ export function muestraAnalitica(seccion: string, factor = 1): Analitica {
         id: 'estrellas',
         titulo: 'Distribución de estrellas',
         tipo: 'barra',
-        ayuda: 'Cuántas reseñas hay en cada nota.',
+        ayuda: 'Cantidad de reseñas visibles del período en cada nota de estrellas.',
         puntos: [1, 2, 3, 4, 5].map((estrella) => ({
           x: String(estrella),
           valores: [{ nombre: 'Reseñas', valor: f([2, 1, 2, 6, 7][estrella - 1]) }],

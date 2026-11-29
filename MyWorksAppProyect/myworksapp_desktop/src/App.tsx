@@ -50,7 +50,7 @@ import { EmptyState } from './ui/kit';
 function Gate() {
   const { profile, loading, needsMfa, mustSetPassword, finishPasswordSetup, logout } = useAuth();
   if (!capturaActiva() && (!supabaseConfigStatus.urlConfigured || !supabaseConfigStatus.anonKeyConfigured)) {
-    return <EmptyState title="Faltan las variables de Supabase" detail="Define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY antes de abrir la consola." />;
+    return <EmptyState title="Falta la configuración de conexión" detail="No se puede abrir la consola hasta completar la configuración del servicio." />;
   }
   if (loading) return <p className="muted">Cargando sesión…</p>;
   if (mustSetPassword) return <InvitePasswordScreen onSubmit={finishPasswordSetup} onCancel={logout} />;
