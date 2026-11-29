@@ -1,12 +1,13 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { etiqueta } from '../../lib/format';
 import type { SerieAnalitica } from './modelo';
 
 const COLORES = ['#2E90FA', '#12B76A', '#F79009', '#7A5AF8', '#EE46BC', '#667085'];
 
 function filas(serie: SerieAnalitica): Array<Record<string, string | number>> {
   return serie.puntos.map((punto) => {
-    const fila: Record<string, string | number> = { x: punto.x };
-    for (const valor of punto.valores) fila[valor.nombre] = valor.valor;
+    const fila: Record<string, string | number> = { x: etiqueta(punto.x) };
+    for (const valor of punto.valores) fila[etiqueta(valor.nombre)] = valor.valor;
     return fila;
   });
 }
@@ -15,7 +16,8 @@ function nombres(serie: SerieAnalitica): string[] {
   const vistos: string[] = [];
   for (const punto of serie.puntos) {
     for (const valor of punto.valores) {
-      if (!vistos.includes(valor.nombre)) vistos.push(valor.nombre);
+      const nombre = etiqueta(valor.nombre);
+      if (!vistos.includes(nombre)) vistos.push(nombre);
     }
   }
   return vistos;
@@ -27,7 +29,7 @@ export function Grafico({ serie }: { serie: SerieAnalitica }) {
   const comun = (
     <>
       <CartesianGrid stroke="var(--line)" vertical={false} />
-      <XAxis dataKey="x" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} interval="preserveStartEnd" />
+      <XAxis dataKey="x" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} interval="preserveStartEnd" tickFormatter={(valor) => etiqueta(String(valor))} />
       <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 12 }} width={48} />
       <Tooltip contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--line)', borderRadius: 8 }} />
     </>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatClp, formatDateTime, statusLabel } from './format.ts';
+import { etiqueta, formatClp, formatDateTime, statusLabel } from './format.ts';
 
 describe('formato de la consola', () => {
   it('muestra pesos chilenos', () => {
@@ -18,6 +18,11 @@ describe('formato de la consola', () => {
     assert.equal(statusLabel('pagado_por_confirmar'), 'Pagado por confirmar');
     assert.equal(statusLabel('retenido'), 'Retenido');
     assert.equal(statusLabel('respondido'), 'Respondido');
-    assert.equal(statusLabel('algo_desconocido'), 'Estado no reconocido');
+    assert.equal(statusLabel('algo_desconocido'), 'Algo desconocido');
+    assert.equal(statusLabel(''), 'Sin estado');
+    assert.equal(etiqueta('pagos_retenidos_viejos'), 'Pagos retenidos antiguos');
+    assert.equal(etiqueta('job_accepted'), 'Pedido aceptado');
+    assert.equal(etiqueta('28 nov'), '28 nov');
+    assert.equal(etiqueta('clave_sin_mapa'), 'Clave sin mapa');
   });
 });

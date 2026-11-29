@@ -6,7 +6,7 @@ import { edgeFunctionErrorMessage, passwordPolicyMessage } from '@myworksapp/sha
 import { consolePermissions } from '../authAccess';
 import { useAuth } from '../context/auth-store';
 import { describeLoadError, friendlyError } from '../lib/errors';
-import { formatClp, formatDateTime, maskId, maskRut, statusLabel } from '../lib/format';
+import { etiqueta, formatClp, formatDateTime, maskId, maskRut, statusLabel } from '../lib/format';
 import {
   cleanSearch,
   fetchOrderedPage,
@@ -268,7 +268,7 @@ export function DisputasPage() {
         {visibles.map((row) => (
           <article key={row.id} className="panel stack">
             <div className="spread">
-              <strong>{row.motivo}</strong>
+              <strong>{etiqueta(String(row.motivo ?? '')) || row.motivo}</strong>
               <span className="row">
                 {row.prioridad ? <Badge value={row.prioridad} /> : null}
                 <Badge value={row.estado} />
@@ -491,7 +491,7 @@ export function ReportesPage() {
           return { rows: (data ?? []) as Array<Record<string, unknown> & { id: string }>, total: count ?? 0 };
         }}
         columns={[
-          { key: 'motivo', header: 'Motivo', cell: (row) => String(row.motivo ?? '—'), csv: (row) => row.motivo },
+          { key: 'motivo', header: 'Motivo', cell: (row) => etiqueta(String(row.motivo ?? '')) || '—', csv: (row) => etiqueta(String(row.motivo ?? '')) || row.motivo },
           { key: 'estado', header: 'Estado', cell: (row) => <Badge value={String(row.estado)} />, csv: (row) => statusLabel(String(row.estado)) },
           { key: 'accion', header: 'Acción', cell: (row) => admin ? (
             <div className="row">
@@ -701,7 +701,7 @@ export function ProfesionalesPage({ soloCola = false }: { soloCola?: boolean } =
         columns={[
           { key: 'nombre', header: 'Nombre', cell: (row) => String(row.nombre || '—'), csv: (row) => row.nombre },
           { key: 'correo', header: 'Correo', cell: (row) => String(row.correo || '—'), csv: (row) => row.correo },
-          { key: 'oficio', header: 'Oficio', cell: (row) => String(row.profesion), csv: (row) => row.profesion },
+          { key: 'oficio', header: 'Oficio', cell: (row) => etiqueta(String(row.profesion ?? '')) || '—', csv: (row) => etiqueta(String(row.profesion ?? '')) || row.profesion },
           { key: 'estado', header: 'Verificación', cell: (row) => <Badge value={String(row.estado_verificacion)} />, csv: (row) => statusLabel(String(row.estado_verificacion)) },
           { key: 'nota', header: 'Calificación', cell: (row) => String(row.calificacion ?? '—'), csv: (row) => row.calificacion },
         ]}
@@ -1024,7 +1024,7 @@ export function ReembolsosPage() {
             return { rows: data ?? [], total: count ?? 0 };
           }}
           columns={[
-            { key: 'estado', header: 'Estado', cell: (row) => <Badge value={String(row.estado)} />, csv: (row) => row.estado },
+            { key: 'estado', header: 'Estado', cell: (row) => <Badge value={String(row.estado)} />, csv: (row) => statusLabel(String(row.estado)) },
             { key: 'monto', header: 'Monto', cell: (row) => formatClp(Number(row.monto)), csv: (row) => row.monto },
             { key: 'accion', header: 'Acción', cell: (row) => (
               <div className="row">
@@ -1163,7 +1163,7 @@ export function CatalogoPage() {
         load={(page, search) => loadPage('servicios', page, search, 'id, nombre, categoria, activo')}
         columns={[
           { key: 'nombre', header: 'Servicio', cell: (row) => String(row.nombre), csv: (row) => row.nombre },
-          { key: 'categoria', header: 'Categoría', cell: (row) => String(row.categoria), csv: (row) => row.categoria },
+          { key: 'categoria', header: 'Categoría', cell: (row) => etiqueta(String(row.categoria ?? '')) || '—', csv: (row) => etiqueta(String(row.categoria ?? '')) || row.categoria },
           { key: 'activo', header: 'Activo', cell: (row) => Number(row.activo) === 1 ? 'Sí' : 'No', csv: (row) => row.activo },
           { key: 'accion', header: 'Acción', cell: (row) => (
             <Button variant="secondary" onClick={(event) => {
@@ -1440,9 +1440,9 @@ export function AuditoriaPage() {
         }}
         columns={[
           { key: 'cuando', header: 'Cuándo', cell: (row) => formatDateTime(String(row.creado_en)), csv: (row) => row.creado_en },
-          { key: 'accion', header: 'Acción', cell: (row) => statusLabel(String(row.accion).replaceAll('_', ' ')) === 'Estado no reconocido' ? String(row.accion).replaceAll('_', ' ') : statusLabel(String(row.accion)), csv: (row) => row.accion },
-          { key: 'entidad', header: 'Entidad', cell: (row) => `${row.entidad} ${row.id_entidad ?? ''}`, csv: (row) => row.entidad },
-          { key: 'motivo', header: 'Motivo', cell: (row) => String(row.motivo ?? '—'), csv: (row) => row.motivo },
+          { key: 'accion', header: 'Acción', cell: (row) => statusLabel(String(row.accion)), csv: (row) => statusLabel(String(row.accion)) },
+          { key: 'entidad', header: 'Entidad', cell: (row) => `${etiqueta(String(row.entidad ?? ''))} ${row.id_entidad ?? ''}`.trim(), csv: (row) => etiqueta(String(row.entidad ?? '')) },
+          { key: 'motivo', header: 'Motivo', cell: (row) => etiqueta(String(row.motivo ?? '')) || '—', csv: (row) => etiqueta(String(row.motivo ?? '')) || row.motivo },
         ]}
       />
     </Gate>
@@ -1480,7 +1480,7 @@ export function AjustesPage() {
         return (
           <article key={row.clave} className="panel spread">
             <label className="field">
-              <span>{row.clave} · actual {row.valor}</span>
+              <span>{etiqueta(row.clave)} · actual {row.valor}</span>
               <input
                 value={drafts[row.clave] ?? row.valor}
                 disabled={locked}
@@ -1499,7 +1499,7 @@ export function AjustesPage() {
       })}
       {pending ? (
         <ConfirmDialog
-          title={`Cambiar ${pending.clave}`}
+          title={`Cambiar ${etiqueta(pending.clave)}`}
           summary={`De ${pending.anterior} a ${pending.valor}.`}
           busy={busy}
           onCancel={() => setPending(null)}
@@ -1586,7 +1586,7 @@ export function ErroresPage() {
         )}
         columns={[
           { key: 'mensaje', header: 'Mensaje', cell: (row) => String(row.mensaje), csv: (row) => row.mensaje },
-          { key: 'plataforma', header: 'Plataforma', cell: (row) => String(row.plataforma ?? '—'), csv: (row) => row.plataforma },
+          { key: 'plataforma', header: 'Plataforma', cell: (row) => etiqueta(String(row.plataforma ?? '')) || '—', csv: (row) => etiqueta(String(row.plataforma ?? '')) || row.plataforma },
           { key: 'estado', header: 'Estado', cell: (row) => <Badge value={String(row.estado)} />, csv: (row) => statusLabel(String(row.estado)) },
           { key: 'accion', header: 'Acción', cell: (row) => row.estado === 'nuevo' ? (
             <Button variant="secondary" onClick={(event) => { event.stopPropagation(); setReviewId(row.id); }}>Marcar revisado</Button>
@@ -1601,7 +1601,7 @@ export function ErroresPage() {
             <Button variant="ghost" onClick={() => setDetail(null)}>Cerrar</Button>
           </div>
           <p>{String(detail.mensaje ?? 'Sin mensaje')}</p>
-          <p className="muted">{String(detail.tipo_error ?? 'Sin tipo')} · {String(detail.plataforma ?? '—')} · {String(detail.version_app ?? 'sin versión')}</p>
+          <p className="muted">{etiqueta(String(detail.tipo_error ?? '')) || 'Sin tipo'} · {etiqueta(String(detail.plataforma ?? '')) || '—'} · {String(detail.version_app ?? 'sin versión')}</p>
           <p className="muted">Usuario {maskId(detail.id_usuario ? String(detail.id_usuario) : null)} · {formatDateTime(detail.creado_en ? String(detail.creado_en) : null)}</p>
           <Badge value={String(detail.estado ?? '')} />
           <h3>Traza</h3>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { friendlyError } from '../lib/errors';
-import { formatDateTime } from '../lib/format';
+import { etiqueta, formatDateTime } from '../lib/format';
 import { edgeFunctionErrorMessage } from '@myworksapp/shared';
 import { callRpc } from '../lib/rpc';
 import { supabase } from '../supabaseClient';
@@ -104,7 +104,7 @@ export function SeguridadHerramientas({ tab }: { tab: 'pruebas' | 'defensa' | 'r
         {(historial.data ?? []).length === 0 ? <EmptyState title="Todavía no hay pruebas guardadas." /> : null}
         <ul className="timeline">
           {(historial.data ?? []).map((row) => (
-            <li key={row.id}>{formatDateTime(row.creado_en)} · {row.tipo} · {row.resultado} · {row.severidad} · {row.resumen}</li>
+            <li key={row.id}>{formatDateTime(row.creado_en)} · {etiqueta(row.tipo)} · {etiqueta(row.resultado)} · {etiqueta(row.severidad)} · {row.resumen}</li>
           ))}
         </ul>
       </article>
@@ -176,7 +176,7 @@ export function SeguridadHerramientas({ tab }: { tab: 'pruebas' | 'defensa' | 'r
           title={defensaAccion.activo ? 'Activar defensa' : 'Desactivar defensa'}
           summary={defensaAccion.clave === 'defensa_bloqueo'
             ? 'El modo bloqueo enciende solo lectura, pausa de pagos y pausa de registros.'
-            : `Cambia ${defensaAccion.clave}.`}
+            : `Cambia ${etiqueta(defensaAccion.clave)}.`}
           irreversible={defensaAccion.activo && defensaAccion.clave !== 'defensa_automatica'}
           confirmPhrase={defensaAccion.frase}
           onCancel={() => setDefensaAccion(null)}

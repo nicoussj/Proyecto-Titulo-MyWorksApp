@@ -86,7 +86,7 @@ describe('panel de seguridad', () => {
 
   it('resumen, actividad, persona y todas las acciones sobre la cuenta', async () => {
     const { unmount } = montar(<SeguridadPage />);
-    await screen.findByText(/Sin reglas de acceso: tabla_x/);
+    await screen.findByText(/Sin reglas de acceso: Tabla x/);
     expect(screen.getByText(/Actualizado/)).toBeTruthy();
     await act(async () => { h.cambio?.(); });
     const lista = screen.getByRole('tablist');
@@ -96,7 +96,7 @@ describe('panel de seguridad', () => {
     fireEvent.keyDown(lista, { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'Umbrales' }).getAttribute('aria-selected')).toBe('true');
     pestana('Actividad');
-    expect(screen.getByText(/login · a@b.cl/)).toBeTruthy();
+    expect(screen.getByText(/Inicio de sesión · a@b.cl/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver persona' }));
     await screen.findByText(/Persona · p@b.cl/);
     for (const [boton, rpc, frase] of [
@@ -134,13 +134,13 @@ describe('panel de seguridad', () => {
     montar(<SeguridadPage />);
     await screen.findByText(/Sin reglas de acceso/);
     pestana('Umbrales');
-    const input = screen.getByLabelText('Umbral logins');
+    const input = screen.getByLabelText('Umbral Logins');
     fireEvent.change(input, { target: { value: '2.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('El umbral tiene que ser un entero.')).toBeTruthy();
     fireEvent.change(input, { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(screen.getByText('El umbral logins pasará a 12.')).toBeTruthy();
+    expect(screen.getByText('El umbral Logins pasará a 12.')).toBeTruthy();
     await confirmar();
     await waitFor(() => expect(llamado('consola_editar_umbral')[0][1]).toMatchObject({ p_clave: 'logins', p_valor: 12 }));
   });
