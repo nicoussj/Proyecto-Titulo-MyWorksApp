@@ -26,7 +26,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       useBrandLogo: true,
       title: 'Bienvenido a My Works App',
       description:
-          'Conectamos usuarios con profesionales de servicios de manera rápida y segura.',
+          'Profesionales a la puerta de tu hogar.',
     ),
     _OnboardingItem(
       glyph: PremiumGlyphKind.location,

@@ -154,7 +154,7 @@ export function SearchResultsView({
           <button type="button" className="search-back-btn" onClick={onBack} aria-label="Volver">
             <ChevronLeft size={20} />
           </button>
-          <BrandLogo size={32} tagline="Encuentra profesionales. Reserva con confianza." />
+          <BrandLogo size={32} tagline="Profesionales a la puerta de tu hogar" />
         </div>
 
         <div className="search-view-nav-center">

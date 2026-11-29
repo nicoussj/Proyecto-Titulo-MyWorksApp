@@ -31,7 +31,7 @@ export function CategoriesCatalogView({
           >
             <ArrowLeft size={20} />
           </button>
-          <BrandLogo size={32} tagline="Todos los oficios para tu hogar" />
+          <BrandLogo size={32} tagline="Profesionales a la puerta de tu hogar" />
         </div>
         <div className="categories-catalog-nav-right">
           {profileName ? (
