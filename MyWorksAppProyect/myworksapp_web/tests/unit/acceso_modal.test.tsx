@@ -121,13 +121,16 @@ describe('diálogo de acceso', () => {
     value.login.mockRejectedValueOnce(new AuthError('Confirma tu correo antes de entrar (Email not confirmed)'));
     submit();
     const resend = await screen.findByRole('button', { name: 'Reenviar correo de confirmación' });
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     fireEvent.click(resend);
-    await waitFor(() => expect(screen.getByText('Te enviamos un correo para confirmar.')).toBeTruthy());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText('Te enviamos un correo para confirmar.')).toBeTruthy();
     expect(ctl.resend).toHaveBeenCalledWith({}, 'ana@example.test');
-    expect(screen.getByRole('button', { name: /Reenviar en 60 s/ })).toBeTruthy();
-    await act(async () => { vi.advanceTimersByTime(1100); });
-    expect(screen.getByRole('button', { name: /Reenviar en 5\d s/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reenviar en 60 s' })).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(screen.getByRole('button', { name: 'Reenviar en 59 s' })).toBeTruthy();
     vi.useRealTimers();
   });
 
