@@ -1,6 +1,6 @@
 # Mapa esquema EN → ES (MyWorksApp)
 
-> **Documento histórico** (inventario del 13-09-2026). La migración a nombres en español ya está aplicada. El esquema medido el 22-11-2026 (76 tablas) está en la sección 0-bis de [`DICCIONARIO_BASE_DATOS.md`](DICCIONARIO_BASE_DATOS.md).
+> **Documento histórico** (inventario del 13-09-2026). La migración a nombres en español ya está aplicada. El catálogo del 29-11-2026 tiene 80 tablas. El detalle vigente está en el Word `Fase 2/Diccionario_de_Datos_MyWorksApp.docx`.
 
 Fuente: modelos Dart + repositorios (dump OpenAPI remoto requiere service_role; no disponible con anon key).
 Proyecto Supabase: `wxqrfcqifkfgawrnqmnj`

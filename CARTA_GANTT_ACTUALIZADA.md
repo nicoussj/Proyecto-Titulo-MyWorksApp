@@ -335,7 +335,7 @@ Estos pendientes pasan a la Fase 3. No quedaron cerrados con el fin de la ventan
 
 | Plataforma | Tecnología | Estado | URL/Ubicación |
 |------------|------------|--------|---------------|
-| App móvil | Flutter 3.x | ✅ Funcional | `MyWorksAppProyect/myworksapp_app/` (v1.0.15+16) |
+| App móvil | Flutter 3.x | ✅ Funcional | `MyWorksAppProyect/myworksapp_app/` (v1.1.0+22) |
 | Web de clientes | React 19 + Vite 8 | ✅ En producción | https://myworksapp.cl |
 | Consola de escritorio | Tauri 2 + React 19 | ✅ Funcional | `MyWorksAppProyect/myworksapp_desktop/` (v0.1.0) |
 | Backend | Supabase | ✅ En producción | PostgreSQL + Auth + Edge Functions |
@@ -626,7 +626,7 @@ Un incremento está "Done" cuando:
 El proyecto My Works App ha cumplido exitosamente con los objetivos académicos del Capstone PTY4614, entregando un **MVP técnico completo y funcional** que demuestra la viabilidad de un marketplace de servicios del hogar con:
 
 ✅ **Arquitectura profesional** (Feature-First + Clean Architecture pragmática)  
-✅ **Backend** (al 22-11-2026: 76 tablas en la base viva, todas con RLS; 133 archivos de migración en el repositorio)  
+✅ **Backend** (al 29-11-2026: 80 tablas en la base viva, todas con RLS, y 94 claves foráneas)  
 ✅ **Multiplataforma** (móvil Flutter, web React, consola Tauri)  
 ✅ **Pagos protegidos** (Transbank Webpay con escrow)  
 ✅ **Calidad demostrada** (641 pruebas automatizadas)  

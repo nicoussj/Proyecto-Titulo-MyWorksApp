@@ -1,3 +1,5 @@
+> **29-11-2026.** El catálogo vivo tiene 80 tablas en `public`, las 80 con RLS, y 94 claves foráneas. El diccionario para la defensa es el Word `Fase 2/Diccionario_de_Datos_MyWorksApp.docx` (versión 3.1, 28 de noviembre). El cuerpo de este Markdown sigue siendo el snapshot histórico.
+>
 > **26-11-2026.** El Anexo A del Informe describe ahora **80 tablas** (A-1…A-80): las 60 del corte 17–20-nov, las 16 de la Tabla 18 / catálogo 24-nov (incluye `eventos`, omitida en la lista corta de 0-bis) y las 4 de `20261124140000`. Detalle columna a columna de A-61…A-80 en `Fase 2/Anexo_A_Diccionario_de_tablas.md`.
 
 # Diccionario de base de datos — My Works App

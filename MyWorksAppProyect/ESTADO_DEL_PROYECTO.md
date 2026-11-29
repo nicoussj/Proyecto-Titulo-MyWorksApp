@@ -5,10 +5,10 @@ Documento de referencia para **memoria de título**, **presentaciones universita
 **Fase vigente:** Fase 3 y última del Capstone PTY4614 (pruebas, informe final y demostración). La guía `Fase 2/2.4_DesarrolloProyecto_APT_MyWorksApp.docx` describe así esta fase. La Fase 1 (definición) y la Fase 2 (desarrollo) quedan como antecedente.
 
 **Última actualización:** 22 de noviembre de 2026, 23:07 hora de Chile (23 de noviembre de 2026, 02:07 UTC), en la rama `cursor/informe-cierre-5321`. `origin/main` está en `19d1da3` y no tiene commits posteriores. El inventario del 20-11 (`d9d2c7c`) y el cierre sobre `a5f2f7d` quedan debajo, corregidos donde esta lectura los dejó falsos.  
-**Versiones:** app Flutter 1.0.15+16 (`pubspec.yaml`, commit `19d1da3` del 22 de noviembre de 2026, 22:36 hora de Chile); web 1.0.0 y consola 0.1.0 (`package.json`, `tauri.conf.json`). Esa versión oculta en Mi Perfil la carta de boleta del SII, porque el formulario solo guarda RUT, giro y tipo de documento en el teléfono y la boleta no está integrada.  
+**Versiones:** app Flutter 1.1.0+22 (`pubspec.yaml`); web 1.0.0 publicada en https://myworksapp.cl el 29 de noviembre de 2026, con la galería para que el cliente vea la evidencia antes de la conformidad; consola 0.1.0 (`package.json`, `tauri.conf.json`). La app no muestra en Mi Perfil la carta de boleta del SII, porque el formulario solo guarda RUT, giro y tipo de documento en el teléfono y la boleta no está integrada.  
 **Repositorio:** https://github.com/nicoussj/Proyecto-Titulo-MyWorksApp.
 
-**Base remedida.** El 22 de noviembre de 2026, a las 23:04 hora de Chile, Supabase respondió sobre `wxqrfcqifkfgawrnqmnj`: 76 tablas en `public`, las 76 con RLS, 94 claves foráneas y última migración `20261123020000`. `app_config.demo_modo` sigue en 1. No se modificó la base, no se tocaron comisiones y no se ejecutó `seed_historial_puerto_montt.sql`. De 82 perfiles, 34 tienen foto en el bucket público `fotos-demo` y 48 siguen sin `ruta_foto_perfil`. El piso de forma normal no cambia: 2FN en el esquema auditado el 16-11, la mayoría de esas tablas en BCNF, 4FN solo en las listas del profesional, y tres tablas a propósito en 2FN (`mensajes`, `tickets_soporte`, `trabajadores`). Las 15 tablas nuevas no se reclasificaron.
+**Base remedida.** El 29 de noviembre de 2026 Supabase respondió sobre `wxqrfcqifkfgawrnqmnj`: 80 tablas en `public`, las 80 con RLS y 94 claves foráneas. `app_config.demo_modo` sigue en 1. No se tocan comisiones y no se ejecutó `seed_historial_puerto_montt.sql`. La clasificación del informe es la vigente: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal porque guarda el destinatario. `tickets_soporte` ya no copia nombres ni monto.
 
 **Plantilla de Fase 3.** No existe una carpeta `Fase 3/` ni una guía de estudiante en blanco para esa fase, ni en esta rama ni en `origin/main`. Las guías 1.5 y 2.6 no se rellenan: son rúbricas del programa. El estado de la fase queda en este archivo.
 
@@ -20,11 +20,11 @@ Documento de referencia para **memoria de título**, **presentaciones universita
 
 | Parte | Qué es | Dónde está |
 |---|---|---|
-| App móvil | App Flutter para clientes y profesionales (versión 1.0.15+16) | [`myworksapp_app/`](myworksapp_app/) |
+| App móvil | App Flutter para clientes y profesionales (versión 1.1.0+22) | [`myworksapp_app/`](myworksapp_app/) |
 | Web de clientes | Sitio React/Vite: buscar, reservar, pagar y seguir el pedido | [`myworksapp_web/`](myworksapp_web/), publicado en https://myworksapp.cl |
 | Consola de escritorio | App Tauri para el equipo interno: pedidos, pagos, disputas, profesionales y equipo | [`myworksapp_desktop/`](myworksapp_desktop/) |
 | Módulo compartido | Código TypeScript común a la web y la consola (sesión, pagos, chat, tipos) | [`shared/`](shared/) |
-| Backend | Supabase: PostgreSQL con RLS en las 76 tablas de `public` medidas el 22-11; 133 archivos de migración en el repo; la base viva llega a `20261123020000`. El repo lista 18 Edge Functions; en el proyecto hay además funciones de consola e IA que no están en esa carpeta | [`myworksapp_app/supabase/`](myworksapp_app/supabase/) |
+| Backend | Supabase: PostgreSQL con RLS en las 80 tablas de `public` medidas el 29-11 y 94 claves foráneas. El repo lista las Edge Functions de la carpeta `supabase/functions` | [`myworksapp_app/supabase/`](myworksapp_app/supabase/) |
 | Documentación técnica | Casos de uso, diccionario de datos, guías de despliegue y pruebas | [`docs/`](docs/) |
 | Índice de toda la documentación | Qué documento leer para cada tema | [`docs/INDICE.md`](../docs/INDICE.md) (en la raíz del repositorio) |
 
@@ -240,7 +240,7 @@ Detalle en [docs/ARQUITECTURA_MODALIDADES_COBRO.md](docs/ARQUITECTURA_MODALIDADE
 - **Consola operativa** (`myworksapp_desktop`, Tauri 2 + React 19): 20 módulos de menú más «Mi cuenta»; deep link `myworksapp-admin://auth/callback`; segundo factor TOTP; código TOTP otra vez para mover dinero si el último tiene más de 5 minutos; cierre de sesión tras 15 minutos sin uso (aviso a los 13); actualizador con un par de claves nuevo.
 - Módulo compartido TypeScript (`shared/`): auth, repositorios, chat y filtro de contacto, pagos, métricas, agenda, evidencia y tipos alineados con Flutter (la CI compara el dominio TS con el Dart).
 - Supabase: autenticación, perfiles, trabajos, pagos, chat, notificaciones, calificaciones, disputas y bitácora de la consola.
-- El 22-11-2026 el catálogo mostró RLS activo en las 76 tablas de `public`. El detalle de políticas por tabla no se volvió a contar.
+- El 29-11-2026 el catálogo mostró RLS activo en las 80 tablas de `public`. El detalle de políticas por tabla no se volvió a contar.
 - Límite de tasa global en Postgres (`rate_limit_consumir`) usado por `guest-checkout`, `definir-clave-invitado`, `webpay-create` y `oneclick-charge`.
 - Bootstrap centralizado y health check del backend.
 

@@ -11,11 +11,11 @@
 
 | Parte | Qué es | Dónde está |
 |---|---|---|
-| App móvil | App Flutter para clientes y profesionales (versión 1.0.15+16) | [`MyWorksAppProyect/myworksapp_app/`](MyWorksAppProyect/myworksapp_app/) |
+| App móvil | App Flutter para clientes y profesionales (versión 1.1.0+22) | [`MyWorksAppProyect/myworksapp_app/`](MyWorksAppProyect/myworksapp_app/) |
 | Web de clientes | Sitio React/Vite: buscar, reservar, pagar y seguir el pedido | [`MyWorksAppProyect/myworksapp_web/`](MyWorksAppProyect/myworksapp_web/), publicado en https://myworksapp.cl |
 | Consola de escritorio | App Tauri para el equipo interno: pedidos, pagos, disputas, profesionales y equipo | [`MyWorksAppProyect/myworksapp_desktop/`](MyWorksAppProyect/myworksapp_desktop/) |
 | Módulo compartido | Código TypeScript común a la web y la consola (sesión, pagos, chat, tipos) | [`MyWorksAppProyect/shared/`](MyWorksAppProyect/shared/) |
-| Backend | Supabase: PostgreSQL. El esquema documentado tiene **60 tablas** en `public` y **RLS en las 60**. Son las 57 del diccionario del 17-11-2026 más `auditoria_consola`, `rate_limit_ventana` y `direcciones_cliente` | [`MyWorksAppProyect/myworksapp_app/supabase/`](MyWorksAppProyect/myworksapp_app/supabase/) |
+| Backend | Supabase: PostgreSQL. El catálogo del 29-11-2026 tiene **80 tablas** en `public` y **RLS en las 80**, con 94 claves foráneas. El corte de 60 tablas es histórico | [`MyWorksAppProyect/myworksapp_app/supabase/`](MyWorksAppProyect/myworksapp_app/supabase/) |
 | Documentación técnica | Casos de uso, diccionario de datos, guías de despliegue y pruebas | [`MyWorksAppProyect/docs/`](MyWorksAppProyect/docs/) |
 | Índice de toda la documentación | Qué documento leer para cada tema | [`docs/INDICE.md`](docs/INDICE.md) |
 
@@ -59,7 +59,7 @@ Fuente oficial: informe final [`Fase 2/Myworksapp_Informe_Final_PTY4614.docx`](F
 
 ### Objetivos específicos
 
-1. **OE1.** Modelo de datos relacional en Supabase/PostgreSQL, en tercera forma normal y con seguridad a nivel de fila (RLS).
+1. **OE1.** Modelo de datos relacional en Supabase/PostgreSQL, en tercera forma normal y con seguridad a nivel de fila (RLS). El objetivo pedido es la tercera forma normal. La revisión del informe, sobre 80 tablas, deja el piso en la segunda: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal porque guarda el destinatario.
 2. **OE2.** Búsqueda y comparación de profesionales por oficio, comuna, precio y calificación en la app y la web, con el mismo orden: cercanía (bandas de 1 km), calificación y precio.
 3. **OE3.** Pago con Transbank Webpay Plus y Oneclick (ambiente de integración), con el dinero retenido hasta la conformidad del cliente.
 4. **OE4.** Ciclo de vida del trabajo (PIN de inicio, evidencia fotográfica, conformidad y reagendamiento) con una máquina de estados en la base.
@@ -132,7 +132,7 @@ Turnstile) · Resend (correo, dominio send.myworksapp.cl) · OpenFreeMap (mapas)
 
 | Componente | Rol |
 |------------|-----|
-| `MyWorksAppProyect/myworksapp_app/` | App móvil Flutter (versión 1.0.15+16) |
+| `MyWorksAppProyect/myworksapp_app/` | App móvil Flutter (versión 1.1.0+22) |
 | `MyWorksAppProyect/myworksapp_web/` | Web de clientes (sesión o invitado) |
 | `MyWorksAppProyect/myworksapp_desktop/` | Consola operativa de escritorio (Tauri 2) |
 | `MyWorksAppProyect/shared/` | Contratos TypeScript compartidos por la web y la consola |

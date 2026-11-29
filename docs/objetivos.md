@@ -4,7 +4,7 @@
 **Equipo:** Mathias Jara Alvarado (Product Owner y Scrum Master), Nicolás Chiguay y Gabriel Valderas.
 **Fuente oficial:** `Fase 2/Myworksapp_Informe_Final_PTY4614.docx`, sección 1.6 «Objetivos» (tabla 2) y capítulo de Resultados (tabla 29). Este documento repite esos objetivos y dice dónde se verifica cada uno en el repositorio.
 
-**Fase vigente:** Fase 3, al 22 de noviembre de 2026, 23:07 hora de Chile. La remedición de las 23:04 hora de Chile confirma 76 de 76 tablas con RLS, 94 claves foráneas y la migración `20261123020000`. No se agregan puntajes de satisfacción ni tiempos de piloto: esta revisión no midió la encuesta.
+**Fase vigente:** Fase 3, al 29 de noviembre de 2026. El catálogo cuenta 80 de 80 tablas con RLS y 94 claves foráneas. No se agregan puntajes de satisfacción ni tiempos de piloto: esta revisión no midió la encuesta.
 
 ## Objetivo general
 
@@ -34,7 +34,7 @@ Las rutas que no indican otra cosa son relativas a `MyWorksAppProyect/`.
 
 ## Cumplimiento
 
-Resultados de la tabla 29 del informe final (mediciones al 17-nov-2026). El 22-11-2026 el catálogo mostró 76 de 76 tablas con RLS. El OE1 pide tercera forma normal: el esquema auditado el 16-11 tiene piso en segunda forma normal, la mayoría de esas tablas está en BCNF y tres se quedan en 2FN a propósito. La cuarta forma normal se declara solo para las listas del profesional. Las tablas posteriores no se reclasificaron.
+Resultados de la tabla 29 del informe final (mediciones al 17-nov-2026). El 29-11-2026 el catálogo mostró 80 de 80 tablas con RLS. El OE1 pide tercera forma normal. La revisión del informe clasifica esas 80 tablas así: 71 en BCNF, 4 listas del profesional en cuarta forma normal, `mensajes` en segunda forma normal porque guarda el destinatario, y tres tablas con un valor calculado o copiado que mantiene un disparador (`trabajadores`, `trabajos` e `ia_resumen_resenas`). `tickets_soporte` ya no copia nombres ni monto.
 
 | OE | Resultado medido | Estado |
 |----|------------------|--------|
@@ -55,7 +55,7 @@ Lectura de solo lectura del catálogo, el 22 de noviembre de 2026. No sustituye 
 | Claves foráneas en `public` | 94 |
 | Última migración registrada | `20261123020000` |
 | `demo_modo` | 1, consultado el 22-11 |
-| Forma normal | Piso 2FN en el esquema auditado el 16-11. La mayoría de esas tablas está en BCNF. La 4FN se declara solo para las listas separadas del profesional. Quince tablas nuevas no se reclasificaron. Ver `MyWorksAppProyect/docs/normalizacion.md` |
+| Forma normal | Revisión sobre 80 tablas: 71 en BCNF, 4 listas del profesional en 4FN, `mensajes` en 2FN. `tickets_soporte` quedó en BCNF al dejar de copiar nombres y monto. Ver `MyWorksAppProyect/docs/normalizacion.md` |
 
 ## Estado de la base al 18-nov-2026
 

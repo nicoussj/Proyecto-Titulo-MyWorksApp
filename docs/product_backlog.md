@@ -25,7 +25,7 @@ Fase vigente: Fase 3 del Capstone PTY4614 (pruebas, informe final y demostració
 - Transbank en producción.
 - MFA para clientes y profesionales.
 - Invitación de colaboradores por Resend: falta el secreto `INVITE_PROVIDER=resend`.
-- Carta de boleta del SII: el formulario existe en el código y guarda RUT, giro y tipo de documento solo en el teléfono. Desde el 22 de noviembre de 2026 (commit `19d1da3`, app 1.0.15) no se muestra en Mi Perfil, porque la boleta no está integrada. La aplicación no emite boletas.
+- Carta de boleta del SII: el formulario existe en el código y guarda RUT, giro y tipo de documento solo en el teléfono. No se muestra en Mi Perfil, porque la boleta no está integrada. La aplicación vigente es 1.1.0+22 y no emite boletas.
 - Publicar en Vercel el `main` que ya trae los textos legales, el aviso de proyecto de título y la foto de electricidad con nombre único. El 22 de noviembre de 2026, a las 23:03 hora de Chile, https://myworksapp.cl seguía sirviendo `/assets/index-dFwoI3u5.js`. El intento de esta revisión no pudo entrar al proyecto `myworksapp`.
 - Arreglo de los 24 errores de la consola (rama `cursor/consola-bugs`, sin merge).
 - Push FCM: `send-push` no está desplegada en vivo.

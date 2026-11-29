@@ -5,7 +5,7 @@
 **Duración total:** 28 minutos (25 min core + 3 min consola opcional)  
 **Modalidad:** Video HD + Demo en vivo con 2 pantallas simultáneas
 
-> **22-11-2026, 23:07 hora de Chile.** La fase académica vigente es la Fase 3 del PTY4614: pruebas, informe final y demostración. Los títulos «FASE 1» a «FASE 4» de este guion son tramos de la demostración, no las fases del Capstone. Donde el guion dice 60 tablas o «60 tablas en 4FN», el catálogo de ese día midió 76 tablas con RLS. La cuarta forma normal no es la de todo el esquema. El piso auditado es 2FN, la mayoría de las tablas revisadas está en BCNF y la 4FN queda para las listas separadas del profesional. El detalle está en `MyWorksAppProyect/docs/normalizacion.md`.
+> **29-11-2026.** La fase académica vigente es la Fase 3 del PTY4614. Los títulos «FASE 1» a «FASE 4» de este guion son tramos de la demostración. Donde el guion dice 60 tablas, ese era un corte anterior. El catálogo del 29-11 midió 80 tablas, las 80 con RLS, y 94 claves foráneas. La forma normal que hay que decir es la del informe: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal. El detalle está en `MyWorksAppProyect/docs/normalizacion.md`.
 
 ---
 
@@ -17,7 +17,7 @@
 | **2:00** | **MATHIAS** | "El problema: 78% informalidad..." | Diapositivas 2-3 | Proyector | 1 min |
 | **3:00** | **GABRIEL** | "Objetivos medibles: 641 pruebas, 60 tablas RLS..." | Diapositivas 5-7 | Proyector | 2 min |
 | **5:00** | **NICOLÁS** | "Metodología Scrum: 11 sprints, GitHub Projects..." | Diapositiva 8 | Proyector | 2 min |
-| **7:00** | **GABRIEL** | "Arquitectura Feature-First. El esquema auditado tiene piso en 2FN y la mayoría de esas tablas está en BCNF; la 4FN es solo de las listas del profesional. El 22-11 el catálogo midió 76 tablas." | Diapositivas 9-11 | Proyector | 3 min |
+| **7:00** | **GABRIEL** | "Arquitectura Feature-First. En 80 tablas, 71 están en BCNF, cuatro listas del profesional en cuarta forma normal y los mensajes en segunda forma normal, porque guardan el destinatario." | Diapositivas 9-11 | Proyector | 3 min |
 | **10:00** | **MATHIAS** | "128 migraciones, 18 Edge Functions, web en producción..." | Diapositivas 12-13 | Proyector | 2 min |
 | **12:00** | **NICOLÁS** | "Ahora la demo en vivo. Pantalla dividida: yo cliente, Mathias profesional." | Preparar setup | Ambas | 1 min |
 | **13:00** | **NICOLÁS** | "Busco plomería, filtro por 4★..." | Catálogo web | Pantalla IZQ | 1.5 min |
@@ -106,7 +106,7 @@
 >
 > **Objetivos Específicos** con sus métricas:
 >
-> - **OE1:** Modelo de datos en tercera forma normal con RLS. Métrica: 100% de las tablas con RLS activo. Resultado: 60 de 60 tablas con RLS activo.
+> - **OE1:** Modelo de datos con RLS en todas las tablas. El objetivo pedido es la tercera forma normal. Resultado: 80 de 80 tablas con RLS; 71 en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal.
 >
 > - **OE2:** Búsqueda y comparación de profesionales con orden común: cercanía en bandas de 1 kilómetro, luego calificación, luego precio. Métrica: tiempo mediano de contratación menor o igual a 5 minutos. Resultado: implementado; medición en piloto.
 >
@@ -215,7 +215,7 @@
 >
 > Otros ejemplos de 4NF en el modelo: horarios separados de servicios, dispositivos push separados de notificaciones, y eventos de verificación separados del estado actual del trabajador.
 >
-> **Normalización:** El modelo cumple 3NF en todas las tablas y 4NF en todas las relaciones muchos a muchos descompuestas correctamente. Esto está documentado en `docs/normalizacion.md` y verificado en las auditorías de base de datos."
+> **Normalización:** El piso del esquema es la segunda forma normal. Sobre 80 tablas, 71 están en BCNF y la cuarta forma normal queda en las listas separadas del profesional. `mensajes` sigue en segunda forma normal porque guarda el destinatario. `tickets_soporte` ya no copia nombres ni monto. El detalle está en `MyWorksAppProyect/docs/normalizacion.md`."
 
 **QUÉ MUESTRA:**
 - Diapositiva 9: Arquitectura de Software
@@ -251,7 +251,7 @@
 > **Estado: 641 de 641 pruebas aprobadas. 0 fallas.**
 >
 > **Plataformas implementadas:**
-> - App móvil Flutter, versión 1.0.15+16. No mostrar la carta de boleta del SII: no está integrada y Mi Perfil no la despliega.
+> - App móvil Flutter, versión 1.1.0+22. No mostrar la carta de boleta del SII: no está integrada y Mi Perfil no la despliega. En la web el cliente ve la evidencia antes de la conformidad.
 > - Web React en producción en https://myworksapp.cl, versión 1.0.0.
 > - Consola Tauri de escritorio, versión 0.1.0, con segundo factor TOTP.
 > - Módulo compartido TypeScript con contratos comunes.

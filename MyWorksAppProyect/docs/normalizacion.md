@@ -1,6 +1,8 @@
 # Normalización del modelo de datos (hasta la cuarta forma normal)
 
-Este documento explica qué son las formas normales y muestra, con tablas reales de MyWorksApp, dónde se aplica la **cuarta forma normal (4FN)**. El esquema documentado tiene **60 tablas en `public` y RLS en las 60** (57 de este análisis, del 17-11-2026, más `auditoria_consola`, `rate_limit_ventana` y `direcciones_cliente`). La lista y los diagramas están en [`modelo-datos.md`](modelo-datos.md).
+**Lectura vigente, 29-11-2026.** El catálogo tiene 80 tablas en `public` y las 80 con RLS. La clasificación del informe es la que hay que citar: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal, `mensajes` en segunda forma normal porque guarda el destinatario, y `tickets_soporte` en BCNF porque ya no copia nombres ni monto. El cuerpo de este archivo explica la cuarta forma normal con el corte histórico de 60 tablas.
+
+Este documento explica qué son las formas normales y muestra, con tablas reales de MyWorksApp, dónde se aplica la **cuarta forma normal (4FN)**. El esquema documentado en el cuerpo tiene **60 tablas en `public` y RLS en las 60** (57 de este análisis, del 17-11-2026, más `auditoria_consola`, `rate_limit_ventana` y `direcciones_cliente`). La lista y los diagramas están en [`modelo-datos.md`](modelo-datos.md).
 
 Las 3 tablas agregadas el 20-11-2026 (`auditoria_consola`, `rate_limit_ventana` y `direcciones_cliente`) no se analizan aquí. Cada una tiene una clave propia y columnas que dependen solo de ella.
 
