@@ -6,7 +6,7 @@
 **Fecha:** Diciembre 2026  
 **Estado:** Versión corregida según retroalimentación del profesor patrocinante (20-nov-2026)
 
-> **29-11-2026.** Esta presentación es material de contexto de la Fase 3. Donde el guion dice 60 tablas, ese era un corte anterior. El catálogo del 29-11 midió 80 tablas, las 80 con RLS, y 94 claves foráneas. La forma normal que hay que decir es la del informe: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal. La lámina que se presenta es `Fase 2/Presentacion_final_MyWorksApp.pptx`. Ver `MyWorksAppProyect/docs/normalizacion.md`.
+> **29-11-2026.** La única presentación de la defensa es `Fase 2/Presentacion_final_MyWorksApp.pptx`: 14 láminas, formato de la universidad, y la última es para las preguntas. No hay una segunda presentación. Este archivo es solo el guion de apoyo. La base tiene 80 tablas, las 80 con seguridad por fila. 71 no repiten información; oficios, precios y fotos del profesional van en tablas aparte; el chat guarda el destinatario.
 
 ---
 
