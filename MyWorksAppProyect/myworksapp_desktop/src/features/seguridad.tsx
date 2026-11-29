@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { consolePermissions } from '../authAccess';
 import { useAuth } from '../context/auth-store';
 import { friendlyError } from '../lib/errors';
-import { formatDateTime } from '../lib/format';
+import { etiqueta, formatDateTime } from '../lib/format';
 import { callRpc } from '../lib/rpc';
 import { supabase } from '../supabaseClient';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -162,7 +162,7 @@ export function SeguridadPage() {
         {asText(data.turnstile) ? <p>{asText(data.turnstile)}</p> : null}
         {rls.length === 0 ? <p className="muted">No hay tablas sin reglas de acceso.</p> : (
           <ul className="timeline">
-            {rls.map((name) => <li key={name}>Sin reglas de acceso: {name.replace(/^public\./, '')}</li>)}
+            {rls.map((name) => <li key={name}>Sin reglas de acceso: {etiqueta(name.replace(/^public\./, ''))}</li>)}
           </ul>
         )}
       </article>
@@ -176,7 +176,7 @@ export function SeguridadPage() {
         {auth.length === 0 ? <EmptyState title="Sin intentos de acceso en las últimas 24 horas." /> : null}
         <ul className="timeline">
           {auth.map((row, index) => (
-            <li key={`${asText(row.cuando)}-${index}`}>{formatDateTime(asText(row.cuando, ''))} · {asText(row.accion)} · {asText(row.correo)} · {asText(row.ip)}</li>
+            <li key={`${asText(row.cuando)}-${index}`}>{formatDateTime(asText(row.cuando, ''))} · {etiqueta(asText(row.accion))} · {asText(row.correo)} · {asText(row.ip)}</li>
           ))}
         </ul>
       </article>
@@ -187,7 +187,7 @@ export function SeguridadPage() {
           {mfa.length === 0 ? <p className="muted">Sin cambios de factores en 24 horas.</p> : null}
           <ul className="timeline">
             {mfa.map((row, index) => (
-              <li key={`${asText(row.usuario)}-${index}`}>{asText(row.tipo)} · {asText(row.estado)} · {formatDateTime(asText(row.cuando, ''))}</li>
+              <li key={`${asText(row.usuario)}-${index}`}>{etiqueta(asText(row.tipo))} · {etiqueta(asText(row.estado))} · {formatDateTime(asText(row.cuando, ''))}</li>
             ))}
           </ul>
         </article>
@@ -196,7 +196,7 @@ export function SeguridadPage() {
           {sesiones.length === 0 ? <p className="muted">No hay sesiones nuevas de administración, soporte o QA.</p> : null}
           <ul className="timeline">
             {sesiones.map((row, index) => (
-              <li key={`${asText(row.usuario)}-${index}`}>{asText(row.nombre)} · {asText(row.rol)} · {formatDateTime(asText(row.cuando, ''))}</li>
+              <li key={`${asText(row.usuario)}-${index}`}>{asText(row.nombre)} · {etiqueta(asText(row.rol))} · {formatDateTime(asText(row.cuando, ''))}</li>
             ))}
           </ul>
         </article>
@@ -220,7 +220,7 @@ export function SeguridadPage() {
           <div key={asText(row.id)} className="spread">
             <div>
               <strong>{asText(row.resumen)}</strong>
-              <p className="muted">{formatDateTime(asText(row.cuando, ''))} · {asText(row.tipo)}</p>
+              <p className="muted">{formatDateTime(asText(row.cuando, ''))} · {etiqueta(asText(row.tipo))}</p>
             </div>
             <div className="row">
               <Badge value={asText(row.severidad)} />
@@ -246,7 +246,7 @@ export function SeguridadPage() {
                 <span>{asText(row.descripcion)} · ventana {asNum(row.ventana_minutos)} min · actual {asNum(row.valor)}</span>
                 <input
                   inputMode="numeric"
-                  aria-label={`Umbral ${clave}`}
+                  aria-label={`Umbral ${etiqueta(clave)}`}
                   value={drafts[clave] ?? String(asNum(row.valor))}
                   onChange={(event) => setDrafts({ ...drafts, [clave]: event.target.value })}
                 />
@@ -362,7 +362,7 @@ function Meter({ label, value, ayuda }: { label: string; value: number; ayuda?: 
 
 function tituloAccion(accion: Accion): string {
   switch (accion.kind) {
-    case 'umbral': return `Cambiar umbral ${accion.clave}`;
+    case 'umbral': return `Cambiar umbral ${etiqueta(accion.clave)}`;
     case 'incidente': return 'Reconocer incidente';
     case 'suspender': return 'Suspender cuenta';
     case 'reactivar': return 'Reactivar cuenta';
@@ -375,7 +375,7 @@ function tituloAccion(accion: Accion): string {
 }
 
 function resumenAccion(accion: Accion): string {
-  if (accion.kind === 'umbral') return `El umbral ${accion.clave} pasará a ${accion.valor}.`;
+  if (accion.kind === 'umbral') return `El umbral ${etiqueta(accion.clave)} pasará a ${accion.valor}.`;
   if (accion.kind === 'reset') return 'Se cierran las sesiones y la cuenta queda marcada para recuperar la clave. No se envía un correo desde aquí.';
   if (accion.kind === 'bloquear') return 'La persona no podrá iniciar sesión y su cuenta queda suspendida.';
   if (accion.kind === 'sesiones') return 'Se cierran las sesiones abiertas. La cuenta sigue existiendo.';
