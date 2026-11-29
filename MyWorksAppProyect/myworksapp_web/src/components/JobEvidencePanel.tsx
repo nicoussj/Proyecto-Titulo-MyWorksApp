@@ -22,7 +22,14 @@ async function imageFileToWebp(file: File): Promise<File> {
   return new File([blob], 'evidencia.webp', { type: 'image/webp' });
 }
 
-import { saveJobEvidence, signedEvidenceUrl, isEvidenceStoragePath } from '@myworksapp/shared';
+import {
+  saveJobEvidence,
+  signedEvidenceUrl,
+  isEvidenceStoragePath,
+  decodeBytea,
+  isWebpBytes,
+  webpBytesToDataUrl,
+} from '@myworksapp/shared';
 import { supabase } from '../supabaseClient';
 import { etiquetaConfianza } from './evidenceTrust';
 
@@ -51,21 +58,26 @@ export function JobEvidencePanel({
   jobId,
   userId,
   readOnly = false,
+  allowUpload = true,
 }: {
   jobId: string;
   userId: string;
   /** Trabajo cerrado (completado o anulado): se ven las pruebas, pero ya no se suben nuevas. */
   readOnly?: boolean;
+  /** El cliente solo revisa. Subir queda para el profesional. */
+  allowUpload?: boolean;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [zoom, setZoom] = useState<string | null>(null);
+  const canUpload = allowUpload && !readOnly;
 
   async function load() {
     const { data, error: readError } = await supabase
       .from('fotos_trabajo')
-      .select('id, ruta_foto, tipo_medio, confianza, motivos_confianza')
+      .select('id, ruta_foto, tipo_medio, confianza, motivos_confianza, imagen_webp')
       .eq('id_trabajo', jobId)
       .order('creado_en', { ascending: false });
     if (readError) {
@@ -75,8 +87,10 @@ export function JobEvidencePanel({
     const next: Item[] = [];
     for (const row of data ?? []) {
       const path = String(row.ruta_foto ?? '');
-      if (!isEvidenceStoragePath(path)) continue;
-      const url = await signedEvidenceUrl(supabase, path);
+      const stored = isEvidenceStoragePath(path) ? await signedEvidenceUrl(supabase, path) : null;
+      const bytes = decodeBytea(row.imagen_webp);
+      const embedded = bytes && isWebpBytes(bytes) ? webpBytesToDataUrl(bytes) : null;
+      const url = stored ?? embedded;
       if (!url) continue;
       next.push({
         id: String(row.id),
@@ -151,39 +165,40 @@ export function JobEvidencePanel({
   return (
     <section className="tracking-escrow-card">
       <div>
-        <strong>Evidencia</strong>
+        <strong>{canUpload ? 'Evidencia' : 'Evidencia del profesional'}</strong>
         <p>
-          Desde el navegador la evidencia queda marcada como no verificada.
-          No cierra el pago sola. El hash original se guarda antes de convertir a WebP.
+          {canUpload
+            ? 'Desde el navegador la evidencia queda marcada como no verificada. No cierra el pago sola. El hash original se guarda antes de convertir a WebP.'
+            : 'Revísala antes de dar la conformidad. Una foto se amplía al tocarla.'}
         </p>
         {busy ? <progress value={progress} max={1} /> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="tracking-evidence-review">
           {items.map((item) =>
             item.video ? (
-              <figure key={item.id} style={{ margin: 0 }}>
-                <video src={item.url} controls width={160} />
+              <figure key={item.id}>
+                <video src={item.url} controls />
                 <figcaption>{etiquetaConfianza(item.confianza, item.motivos)}</figcaption>
               </figure>
             ) : (
-              <figure key={item.id} style={{ margin: 0 }}>
-                <img
-                  src={item.url}
-                  alt="Evidencia del trabajo"
-                  width={96}
-                  height={96}
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectFit: 'cover' }}
-                />
+              <figure key={item.id}>
+                <button type="button" onClick={() => setZoom(item.url)}>
+                  <img
+                    src={item.url}
+                    alt="Evidencia del trabajo"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
                 <figcaption>{etiquetaConfianza(item.confianza, item.motivos)}</figcaption>
               </figure>
             ),
           )}
         </div>
-        {readOnly ? (
-          items.length === 0 ? <p>Este trabajo se cerró sin evidencia.</p> : null
-        ) : (
+        {items.length === 0 && !error && !canUpload ? (
+          <p>{readOnly ? 'Este trabajo se cerró sin evidencia.' : 'El profesional todavía no sube evidencia.'}</p>
+        ) : null}
+        {canUpload ? (
         <label className="btn-ghost" style={{ display: 'inline-block', marginTop: 8 }}>
           {busy ? 'Subiendo…' : 'Agregar evidencia'}
           <input
@@ -194,8 +209,18 @@ export function JobEvidencePanel({
             onChange={(event) => void onFile(event.target.files?.[0])}
           />
         </label>
-        )}
+        ) : null}
       </div>
+      {zoom ? (
+        <button
+          type="button"
+          className="tracking-evidence-lightbox"
+          onClick={() => setZoom(null)}
+          aria-label="Cerrar evidencia"
+        >
+          <img src={zoom} alt="Evidencia ampliada" decoding="async" />
+        </button>
+      ) : null}
     </section>
   );
 }

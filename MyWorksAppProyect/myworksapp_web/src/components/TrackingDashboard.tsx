@@ -305,9 +305,11 @@ export function TrackingDashboard({
                 ))}
               </div>
             </div>
-          ) : jobStatus === 'esperando_aprobacion_cliente' ? (
+          ) : jobStatus === 'esperando_aprobacion_cliente' && !evidence ? (
             <p className="tracking-status-detail">Aún no hay fotos del especialista.</p>
           ) : null}
+
+          {evidence}
 
           {jobStatus === 'esperando_aprobacion_cliente' && onConfirmReceipt ? (
             <button
@@ -340,7 +342,6 @@ export function TrackingDashboard({
 
 
           {clientActions}
-          {evidence}
           <button type="button" className="btn-primary tracking-chat-btn" onClick={onOpenChat}>
             <MessageCircle size={18} /> Abrir chat
           </button>

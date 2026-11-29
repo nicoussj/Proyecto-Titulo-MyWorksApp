@@ -1534,6 +1534,7 @@ export function App() {
             <JobEvidencePanel
               jobId={checkoutJobId}
               userId={profile.id}
+              allowUpload={jobSnapshot?.workerId === profile.id}
               readOnly={['completado', 'cancelado', 'expirado', 'rechazado'].includes(jobSnapshot?.status ?? '')}
             />
           ) : null}

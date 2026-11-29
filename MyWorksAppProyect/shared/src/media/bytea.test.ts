@@ -13,6 +13,16 @@ describe('decodeBytea', () => {
     assert.equal(isWebpBytes(bytes), true);
   });
 
+  it('lee el base64 que a veces devuelve PostgREST', () => {
+    const hexBytes = decodeBytea(`\\x${tinyWebpHex}`);
+    assert.ok(hexBytes);
+    let binary = '';
+    for (const byte of hexBytes) binary += String.fromCharCode(byte);
+    const bytes = decodeBytea(btoa(binary));
+    assert.ok(bytes);
+    assert.equal(isWebpBytes(bytes), true);
+  });
+
   it('rechaza texto vacío', () => {
     assert.equal(decodeBytea(null), null);
     assert.equal(decodeBytea(''), null);

@@ -16,14 +16,28 @@ export function decodeBytea(value: unknown): Uint8Array | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const hex = trimmed.startsWith('\\x') ? trimmed.slice(2) : trimmed;
-  if (hex.length < 2 || hex.length % 2 !== 0) return null;
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) {
-    const parsed = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-    if (Number.isNaN(parsed)) return null;
-    bytes[i] = parsed;
+  if (/^[0-9a-fA-F]+$/.test(hex) && hex.length >= 2 && hex.length % 2 === 0) {
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
   }
-  return bytes;
+  return decodeBase64(trimmed);
+}
+
+function decodeBase64(value: string): Uint8Array | null {
+  const compact = value.replace(/\s/g, '');
+  if (compact.length < 4 || compact.length % 4 !== 0) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(compact)) return null;
+  try {
+    const binary = atob(compact);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return bytes.length === 0 ? null : bytes;
+  } catch {
+    return null;
+  }
 }
 
 /** Hex con prefijo `\x` que PostgREST acepta en columnas bytea. */
