@@ -12,9 +12,9 @@ import { evaluarCors, evaluarSecretos, type Hallazgo } from './seguridad-checks'
 import { asNum, asRows, asText } from './seguridad-model';
 
 const PRUEBAS = [
-  ['rls', 'RLS'],
-  ['advisors', 'Advisors'],
-  ['funciones_sin_auth', 'Functions sin JWT'],
+  ['rls', 'Reglas de acceso'],
+  ['advisors', 'Funciones internas'],
+  ['funciones_sin_auth', 'Procesos sin sesión'],
   ['fuerza_bruta', 'Intentos de acceso'],
   ['salud', 'Salud'],
 ] as const;
@@ -86,7 +86,7 @@ export function SeguridadHerramientas({ tab }: { tab: 'pruebas' | 'defensa' | 'r
           {PRUEBAS.map(([tipo, label]) => (
             <Button key={tipo} variant="secondary" onClick={() => void correr(tipo).catch((error: unknown) => toast(mensaje(error)))}>{label}</Button>
           ))}
-          <Button variant="secondary" onClick={() => void revisarCors().then((hallazgo) => correrNavegador('cors', hallazgo)).catch((error: unknown) => toast(mensaje(error)))}>CORS</Button>
+          <Button variant="secondary" onClick={() => void revisarCors().then((hallazgo) => correrNavegador('cors', hallazgo)).catch((error: unknown) => toast(mensaje(error)))}>Orígenes</Button>
           <Button variant="secondary" onClick={() => void correrNavegador('secretos_cliente', evaluarSecretos(import.meta.env as Record<string, string | undefined>)).catch((error: unknown) => toast(mensaje(error)))}>Secretos del cliente</Button>
         </div>
         {ultimo ? (

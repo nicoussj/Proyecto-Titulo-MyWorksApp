@@ -39,8 +39,8 @@ const panel = (over: Record<string, unknown> = {}) => ({
   generado_en: '2026-11-27T04:00:00Z',
   logins_fallidos: 3,
   errores: 1,
-  servicio: { base: 'ok', edge: 'edge ok' },
-  turnstile: 'Turnstile activo',
+  servicio: { base: 'en línea' },
+  turnstile: 'Hay protección contra bots configurada.',
   rls_sin_politica: ['tabla_x'],
   auditoria_auth: [{ cuando: '2026-11-27T03:00:00Z', accion: 'login', correo: 'a@b.cl', ip: '1.1.1.1' }],
   mfa: [{ usuario: 'u1', tipo: 'totp', estado: 'verified', cuando: '2026-11-27T03:00:00Z' }],
@@ -86,7 +86,7 @@ describe('panel de seguridad', () => {
 
   it('resumen, actividad, persona y todas las acciones sobre la cuenta', async () => {
     const { unmount } = montar(<SeguridadPage />);
-    await screen.findByText(/RLS sin política: tabla_x/);
+    await screen.findByText(/Sin reglas de acceso: tabla_x/);
     expect(screen.getByText(/Actualizado/)).toBeTruthy();
     await act(async () => { h.cambio?.(); });
     const lista = screen.getByRole('tablist');
@@ -132,7 +132,7 @@ describe('panel de seguridad', () => {
 
   it('umbrales: entero válido, valor inválido y guardado', async () => {
     montar(<SeguridadPage />);
-    await screen.findByText(/RLS sin política/);
+    await screen.findByText(/Sin reglas de acceso/);
     pestana('Umbrales');
     const input = screen.getByLabelText('Umbral logins');
     fireEvent.change(input, { target: { value: '2.5' } });
@@ -149,7 +149,7 @@ describe('panel de seguridad', () => {
     h.datos.consola_seguridad_ciclo = { servicio: null, rls_sin_politica: 'x' };
     h.fallan.add('consola_seguridad_usuario');
     montar(<SeguridadPage />);
-    await screen.findByText(/No hay tablas con RLS/);
+    await screen.findByText(/No hay tablas sin reglas de acceso/);
     pestana('Actividad');
     expect(screen.getByText('Sin intentos de acceso en las últimas 24 horas.')).toBeTruthy();
     expect(screen.getByText('Nadie supera el umbral de reportes.')).toBeTruthy();
@@ -173,14 +173,14 @@ describe('herramientas de seguridad', () => {
     montar(<SeguridadPage />);
     pestana('Pruebas');
     await screen.findByText(/Todo bien/);
-    fireEvent.click(screen.getByRole('button', { name: 'RLS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reglas de acceso' }));
     expect(await screen.findByText('Sin hallazgos')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'CORS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Orígenes' }));
     await waitFor(() => expect(llamado('consola_guardar_prueba').length).toBe(1));
     fireEvent.click(screen.getByRole('button', { name: 'Secretos del cliente' }));
     await waitFor(() => expect(llamado('consola_guardar_prueba').length).toBe(2));
     fetchSpy.mockRejectedValueOnce(new Error('red'));
-    fireEvent.click(screen.getByRole('button', { name: 'CORS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Orígenes' }));
     await waitFor(() => expect(llamado('consola_guardar_prueba').length).toBe(3));
     h.fallan.add('consola_ejecutar_prueba');
     fireEvent.click(screen.getByRole('button', { name: 'Salud' }));

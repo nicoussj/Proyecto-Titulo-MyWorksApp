@@ -69,8 +69,8 @@ test('la consola entra, muestra cada módulo y ejecuta pruebas y respaldo', asyn
     await page.screenshot({ path: `${OUT}/seguridad-${nombre.toLowerCase()}.png`, fullPage: true });
   }
   await page.getByRole('tab', { name: 'Pruebas' }).click();
-  await page.getByRole('button', { name: 'RLS' }).click();
-  await expect(page.getByText(/RLS|tablas|política|politica/i).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Reglas de acceso' }).click();
+  await expect(page.getByText(/reglas de acceso|tablas|política|politica/i).first()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Defensa' }).click();
   await expect(page.getByRole('button', { name: 'Modo bloqueo total' })).toBeVisible();

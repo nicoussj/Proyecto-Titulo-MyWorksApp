@@ -50,7 +50,7 @@ describe('puerta de la consola', () => {
   it('sin variables de Supabase avisa la configuración', () => {
     h.config.urlConfigured = false;
     montar(<App />);
-    expect(screen.getByText('Faltan las variables de Supabase')).toBeTruthy();
+    expect(screen.getByText('Falta la configuración de conexión')).toBeTruthy();
   });
 
   it.each([
