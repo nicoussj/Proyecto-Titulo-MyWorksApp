@@ -6,7 +6,7 @@
 **Fecha:** Diciembre 2026  
 **Estado:** Versión corregida según retroalimentación del profesor patrocinante (20-nov-2026)
 
-> **22-11-2026, 23:07 hora de Chile.** Esta presentación es el material de la Fase 3 y última (pruebas, informe final y demostración). El relato de las fases 1 y 2 se conserva. El catálogo de la base viva midió **76 tablas**, las 76 con RLS, y 94 claves foráneas; la remedición de las 23:04 hora de Chile repitió esas cifras y la migración `20261123020000`. Donde este guion dice 60 tablas, ese era el corte del 20-11. La cuarta forma normal no cubre el esquema completo: el piso auditado es la segunda forma normal, la mayoría de esas tablas está en BCNF y la 4FN se declara solo para las listas del profesional. Ver `MyWorksAppProyect/docs/normalizacion.md`.
+> **29-11-2026.** Esta presentación es el material de la Fase 3. Donde el guion dice 60 tablas, ese era un corte anterior. El catálogo del 29-11 midió 80 tablas, las 80 con RLS. La forma normal que hay que decir es la del informe del 27-11: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal. Ver `MyWorksAppProyect/docs/normalizacion.md`.
 
 ---
 
@@ -137,11 +137,11 @@ que conecta clientes y especialistas locales con:
 
 **REDACTADOS CON VERBOS MEDIBLES Y MÉTRICAS CONCRETAS:**
 
-**OE1: Base de Datos Segura (3NF + RLS)**
-- **Objetivo:** Diseñar e implementar un modelo de datos relacional en Supabase/PostgreSQL, en tercera forma normal y protegido con seguridad a nivel de fila (RLS).
+**OE1: Base de Datos Segura (RLS y forma normal medida)**
+- **Objetivo pedido:** modelo relacional en tercera forma normal, con RLS.
 - **Métrica:** 100% de las tablas con RLS activo
-- **Validación:** Consulta a `pg_policies` + suite de pruebas de seguridad
-- **Resultado:** ✅ **60 de 60 tablas con RLS activo (100%)**
+- **Validación:** Consulta al catálogo y la revisión del informe del 27-11-2026
+- **Resultado:** 80 de 80 tablas con RLS. 71 en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal.
 
 **OE2: Búsqueda y Comparación Inteligente**
 - **Objetivo:** Implementar en app móvil y web la búsqueda de profesionales por oficio, comuna, precio y calificación, con orden común: cercanía (bandas 1km) → calificación → precio.
@@ -316,8 +316,9 @@ Merge → Sprint Review (fin de semana) → Retrospective
 ```
 
 **Normalización:**
-- ✅ Tercera Forma Normal (3NF) completa
-- ✅ Sin dependencias multivaluadas (consultar siguiente diapositiva para 4NF)
+- Piso en segunda forma normal. Revisión del 27-11-2026: 71 de 80 tablas en BCNF.
+- `mensajes` queda en segunda forma normal porque guarda el destinatario.
+- La cuarta forma normal está en la diapositiva siguiente, solo en las listas del profesional.
 
 ---
 
@@ -404,7 +405,7 @@ La tabla **`trabajador_servicios`** evita dependencias multivaluadas:
 - `dispositivos_push`: dispositivos independientes de notificaciones
 - `verificacion_eventos`: eventos independientes del estado actual
 
-**Conclusión:** El modelo cumple 4NF en todas las relaciones N:M descompuestas correctamente.
+**Conclusión:** La cuarta forma normal se cumple en las listas separadas del profesional. El resto del esquema se clasifica en la revisión del 27-11-2026: 71 tablas en BCNF y `mensajes` en segunda forma normal.
 
 ---
 
@@ -578,7 +579,7 @@ La tabla **`trabajador_servicios`** evita dependencias multivaluadas:
 | **2:00-3:00** | **MATHIAS** | "El problema: 78% de contrataciones son informales. Nuestra solución: escrow + agenda garantizada." | Diapositivas 2-3 | Proyector |
 | **3:00-5:00** | **GABRIEL** | "Objetivos medibles: 100% de pagos protegidos, 641 pruebas automatizadas pasando, 60 tablas con RLS." | Diapositivas 5-7 | Proyector |
 | **5:00-7:00** | **NICOLÁS** | "Metodología Scrum: roles definidos, 11 sprints, tablero en GitHub Projects, 228 commits." | Diapositiva 8 | Proyector |
-| **7:00-10:00** | **GABRIEL** | "Arquitectura: Feature-First + capas. Modelo de datos: piso en 2FN, mayoría en BCNF, 4FN solo en las listas del profesional. El 22-11 el catálogo midió 76 tablas." | Diapositivas 9-11 | Proyector |
+| **7:00-10:00** | **GABRIEL** | "Arquitectura: Feature-First + capas. En 80 tablas, 71 están en BCNF, cuatro listas del profesional en cuarta forma normal y los mensajes en segunda forma normal." | Diapositivas 9-11 | Proyector |
 | **10:00-12:00** | **MATHIAS** | "Implementación: 128 migraciones SQL, 18 Edge Functions, 641 pruebas automatizadas, web en producción." | Diapositivas 12-13 | Proyector |
 | **12:00-13:00** | **NICOLÁS** | "Ahora la demo en vivo. Yo seré el cliente en la web, Mathias el profesional en la app móvil." | Preparar pantalla dividida | Ambas pantallas |
 | **13:00-14:30** | **NICOLÁS** | "Busco plomería en Puerto Montt, filtro por calificación mínima 4 estrellas..." | Catálogo web | Pantalla IZQ |

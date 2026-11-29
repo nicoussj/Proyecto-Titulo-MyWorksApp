@@ -2,7 +2,7 @@
 ## MyWorksApp — PostgreSQL con RLS
 
 **Fecha del cuerpo:** 20 de noviembre de 2026 (`main` `d9d2c7c`, 60 tablas contadas desde el DDL)  
-**Lectura del 22-11-2026:** la base viva tiene 76 tablas y 94 claves foráneas. Este documento no se reescribió tabla por tabla. La forma normal de las 15 tablas nuevas no se reclasificó. La 4FN del texto de abajo aplica a las listas del profesional, no al esquema completo.  
+**Lectura del 29-11-2026:** la base viva tiene 80 tablas, las 80 con RLS. Este documento no se reescribió tabla por tabla. La cuarta forma normal del texto de abajo aplica a las listas del profesional. La clasificación del esquema es la del informe del 27-11: 71 tablas en BCNF, 4 listas en cuarta forma normal y `mensajes` en segunda forma normal.  
 **Fuente del cuerpo:** migraciones en `myworksapp_app/supabase/migrations/` y `MyWorksAppProyect/docs/DICCIONARIO_BASE_DATOS.md` sección 0-bis.
 
 ---
@@ -345,7 +345,7 @@ verificacion_eventos (id_trabajador, evento, creado_en, motivo)
 | `dispositivos_push` | Dispositivos vs Notificaciones | `fcm_tokens[]` en `perfiles` | Tabla separada |
 | `verificacion_eventos` | Histórico vs Estado actual | `eventos[]` en `trabajadores` | Tabla separada |
 
-**Conclusión:** Las relaciones N:M descompuestas en listas propias **cumplen 4FN**. El esquema completo no se declara en 4FN: el piso auditado el 16-11 es 2FN y tres tablas se quedan ahí a propósito. Ver `MyWorksAppProyect/docs/normalizacion.md`.
+**Conclusión:** Las relaciones N:M descompuestas en listas propias cumplen la cuarta forma normal. La revisión del 27-11-2026, sobre 80 tablas, deja 71 en BCNF y `mensajes` en segunda forma normal, porque guarda el destinatario. `tickets_soporte` ya no copia nombres ni monto. Ver `MyWorksAppProyect/docs/normalizacion.md`.
 
 ---
 
@@ -475,8 +475,8 @@ verificacion_eventos (id_trabajador, evento, creado_en, motivo)
 |--------------|--------------|--------------|
 | **1NF** | ✅ 100% | Valores atómicos, sin arrays de datos relacionales |
 | **2NF** | ✅ 100% | Dependencias de toda la clave primaria |
-| **3NF** | ✅ 100% | Sin dependencias transitivas |
-| **4FN** | Solo las listas N:M | El resto del esquema no se declara en 4FN |
+| **3FN** | 71 tablas en BCNF; `mensajes` queda en 2FN | El destinatario del mensaje se guarda en la fila |
+| **4FN** | 4 listas del profesional | Oficios, precios, servicios extra y horas publicadas |
 
 **Documento completo:** `docs/normalizacion.md`
 

@@ -59,7 +59,7 @@ Fuente oficial: informe final [`Fase 2/Myworksapp_Informe_Final_PTY4614.docx`](F
 
 ### Objetivos específicos
 
-1. **OE1.** Modelo de datos relacional en Supabase/PostgreSQL, en tercera forma normal y con seguridad a nivel de fila (RLS).
+1. **OE1.** Modelo de datos relacional en Supabase/PostgreSQL, en tercera forma normal y con seguridad a nivel de fila (RLS). El objetivo pedido es la tercera forma normal. La revisión del informe del 27 de noviembre de 2026, sobre 80 tablas, deja el piso en la segunda: 71 tablas en BCNF, 4 listas del profesional en cuarta forma normal y `mensajes` en segunda forma normal porque guarda el destinatario. `tickets_soporte` ya no copia nombres ni monto.
 2. **OE2.** Búsqueda y comparación de profesionales por oficio, comuna, precio y calificación en la app y la web, con el mismo orden: cercanía (bandas de 1 km), calificación y precio.
 3. **OE3.** Pago con Transbank Webpay Plus y Oneclick (ambiente de integración), con el dinero retenido hasta la conformidad del cliente.
 4. **OE4.** Ciclo de vida del trabajo (PIN de inicio, evidencia fotográfica, conformidad y reagendamiento) con una máquina de estados en la base.
